@@ -1,0 +1,140 @@
+import { it, expect } from "vitest";
+import { validateIssueDraft, IssueDraftContractError } from "../src/core/issue-draft.js";
+import { MeetingAnalysisSchema, type MeetingAnalysis } from "../src/domain/schema.js";
+import { analysisFixture } from "./support/minutes-fixtures.js";
+import { issueDraftFixture, mutatedIssueDraft } from "./support/issue-fixtures.js";
+
+const codeOf = (error: unknown): string =>
+  error instanceof IssueDraftContractError ? error.code : "";
+
+it("accepts the valid fixture draft", () => {
+  const document = validateIssueDraft(analysisFixture(), issueDraftFixture());
+  expect(document.issues).toHaveLength(4);
+});
+
+it("rejects an unsupported contract version before structure checks", () => {
+  const draft = { ...issueDraftFixture(), contractVersion: "9.9" };
+  expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(IssueDraftContractError);
+  try {
+    validateIssueDraft(analysisFixture(), draft);
+  } catch (error) {
+    expect(codeOf(error)).toBe("ISSUES_CONTRACT_UNSUPPORTED");
+  }
+});
+
+it("rejects structural violations with the schema code", () => {
+  const unknownField = mutatedIssueDraft((draft) => {
+    draft.issues[0].assignee = "某人";
+  });
+  expect(() => validateIssueDraft(analysisFixture(), unknownField)).toThrow(
+    /ISSUES_SCHEMA_INVALID/,
+  );
+  const badBasis = mutatedIssueDraft((draft) => {
+    draft.issues[0].basis = "confirmed";
+  });
+  expect(() => validateIssueDraft(analysisFixture(), badBasis)).toThrow(/ISSUES_SCHEMA_INVALID/);
+  const emptyRefs = mutatedIssueDraft((draft) => {
+    draft.issues[0].refs = [];
+  });
+  expect(() => validateIssueDraft(analysisFixture(), emptyRefs)).toThrow(/ISSUES_SCHEMA_INVALID/);
+  const emptyIssues = mutatedIssueDraft((draft) => {
+    draft.issues = [];
+  });
+  expect(() => validateIssueDraft(analysisFixture(), emptyIssues)).toThrow(/ISSUES_SCHEMA_INVALID/);
+});
+
+it("rejects a draft that refers to another meeting", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.meetingId = "meeting-other";
+  });
+  try {
+    validateIssueDraft(analysisFixture(), draft);
+    throw new Error("expected ISSUES_MEETING_MISMATCH");
+  } catch (error) {
+    expect(codeOf(error)).toBe("ISSUES_MEETING_MISMATCH");
+  }
+});
+
+it("rejects duplicate issue ids with the schema code", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[1].id = draft.issues[0].id;
+  });
+  expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/ISSUES_SCHEMA_INVALID/);
+  expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/issues\[\]\.id/);
+});
+
+it("rejects unknown refs with the ref code", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[0].refs = ["a1", "nope"];
+  });
+  try {
+    validateIssueDraft(analysisFixture(), draft);
+    throw new Error("expected ISSUES_REF_UNKNOWN");
+  } catch (error) {
+    expect(codeOf(error)).toBe("ISSUES_REF_UNKNOWN");
+  }
+});
+
+it("rejects meeting-fact issues citing non-established entries", () => {
+  // a2 是 proposed 行动项：不能作为会议事实引用（状态不升级）。
+  const proposedAction = mutatedIssueDraft((draft) => {
+    draft.issues[0].refs = ["a2"];
+  });
+  try {
+    validateIssueDraft(analysisFixture(), proposedAction);
+    throw new Error("expected ISSUES_BASIS_MISMATCH");
+  } catch (error) {
+    expect(codeOf(error)).toBe("ISSUES_BASIS_MISMATCH");
+    expect((error as Error).message).toContain("action status=proposed");
+  }
+  // 非 confirmed 决定同样拒绝。
+  const analysis = MeetingAnalysisSchema.parse({
+    ...JSON.parse(JSON.stringify(analysisFixture())),
+    decisions: [
+      {
+        id: "d1",
+        statement: "发布窗口定在下周三。",
+        status: "proposed",
+        evidence: analysisFixture().decisions[0]!.evidence,
+        confidence: "high",
+      },
+    ],
+  });
+  const proposedDecision = issueDraftFixture();
+  expect(() => validateIssueDraft(analysis, proposedDecision)).toThrow(/ISSUES_BASIS_MISMATCH/);
+});
+
+it("accepts meeting-fact issues citing every established entry kind", () => {
+  const analysis = analysisFixture();
+  const statuses = ["accepted", "done", "in_progress", "blocked"] as const;
+  for (const status of statuses) {
+    const draft = mutatedIssueDraft((draft) => {
+      draft.issues[0].refs = ["a1"];
+    });
+    const mutated: MeetingAnalysis = MeetingAnalysisSchema.parse({
+      ...JSON.parse(JSON.stringify(analysis)),
+      actionItems: analysis.actionItems.map((item) =>
+        item.id === "a1" ? { ...item, status } : item,
+      ),
+    });
+    expect(validateIssueDraft(mutated, draft).issues[0]!.refs).toEqual(["a1"]);
+  }
+  // 风险/待确认问题/分歧本身即记录在案的事实，任何状态语义都不存在。
+  const openKinds = mutatedIssueDraft((draft) => {
+    draft.issues[0].refs = ["r1", "q1", "cf1"];
+  });
+  expect(validateIssueDraft(analysisFixture(), openKinds).issues[0]!.refs).toEqual([
+    "r1",
+    "q1",
+    "cf1",
+  ]);
+});
+
+it("does not apply basis restrictions to suggestion and to-confirm issues", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[1].refs = ["a2"];
+    draft.issues[2].basis = "to-confirm";
+    draft.issues[2].refs = ["a2"];
+  });
+  expect(validateIssueDraft(analysisFixture(), draft).issues).toHaveLength(4);
+});
