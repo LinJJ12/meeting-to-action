@@ -1,6 +1,6 @@
 import { IssueDraftDocumentSchema, type IssueDraftDocument } from "../../src/domain/issue-draft.js";
 import { IssueDraftContractError, validateIssueDraft } from "../../src/core/issue-draft.js";
-import { analysisFixture } from "./minutes-fixtures.js";
+import { analysisFixture, inputFixture } from "./minutes-fixtures.js";
 
 // 与 minutes-fixtures 共用同一份合法 input/analysis（meeting-star），
 // 保证「同一 analysis 喂 minutes/issues」的一致性测试可以直接对拍。
@@ -58,5 +58,6 @@ export const mutatedIssueDraft = (mutate: (draft: any) => void): IssueDraftDocum
   return draft as IssueDraftDocument;
 };
 
-export const validateDraft = (draft: unknown) => validateIssueDraft(analysisFixture(), draft);
+export const validateDraft = (draft: unknown) =>
+  validateIssueDraft(inputFixture(), analysisFixture(), draft);
 export { IssueDraftContractError };

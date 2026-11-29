@@ -137,6 +137,7 @@ describe("render_report proposal wiring", () => {
       "PROPOSAL_MEETING_MISMATCH",
       "PROPOSAL_REF_UNKNOWN",
       "PROPOSAL_BASIS_MISMATCH",
+      "PROPOSAL_VERBATIM_REUSE",
     ])
       expect(toolErrorCodes).toContain(code);
   });

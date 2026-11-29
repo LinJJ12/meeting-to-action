@@ -2,7 +2,7 @@
 
 独立、带版本号的行动转化契约：它描述「会议分析 → 结构清楚的技术方案」，与 minutes-contract@1.0、issue-draft@1.0 一样**不拥有事实**。负责人、期限、状态等一律来自 `analysis-schema@1.0` 的 `decisions`、`actionItems`、`risks`、`openQuestions`、`conflicts`；方案只承载章节化 claim、逐条 basis 标注与可选 id 引用。
 
-- 运行时契约：`src/domain/proposal.ts`（Zod，`.strict()`）；校验器：`validateProposal(analysis, draft)`（`src/core/proposal.ts`）；渲染器：`renderProposalDocument(input, analysis, document)`（`src/render/proposal.ts`）。
+- 运行时契约：`src/domain/proposal.ts`（Zod，`.strict()`）；校验器：`validateProposal(input, analysis, draft)`（`src/core/proposal.ts`）；渲染器：`renderProposalDocument(input, analysis, document)`（`src/render/proposal.ts`）。
 - 导出产物：`skills/meeting-to-action/references/proposal.schema.json`，由 `npm run skill:schema` 生成，随契约改动提交。
 - 与 `issue-draft@1.0` 是两个独立契约（决议 ②）；basis 词汇表与 issue-draft@1.0 共用同一枚举；`analysis-schema@1.0` 不新增、不修改任何字段（决议 ⑥）。
 - proposal 是本地文档：渲染始终携带完整证据，无 `quotes` 裁剪开关。
@@ -36,13 +36,14 @@
 
 状态不升级：`meeting-fact` 引用 `proposed`/`unclear`/`rejected`/`superseded` 决定或 `proposed`/`unknown` 行动项一律拒绝。纯讨论内容（未形成五类条目）不能作为 `meeting-fact` 引用——如需锚定，先修订 analysis 再生成方案（决议 ⑥）。
 
-## 校验规则（5 条，违反即拒绝）
+## 校验规则（6 条，违反即拒绝）
 
 1. `draft.meetingId === analysis.meetingId` → `PROPOSAL_MEETING_MISMATCH`
 2. `contractVersion` 必须受支持（当前为 `1.0`）→ `PROPOSAL_CONTRACT_UNSUPPORTED`（优先于结构检查）
 3. 所有 `refs` 必须命中 analysis 五类事实条目的 `id`，且不得重复 → `PROPOSAL_REF_UNKNOWN` / `PROPOSAL_SCHEMA_INVALID`
 4. `basis === "meeting-fact"` 的 claim 必须携带 refs ≥1 且全部指向已确立条目 → `PROPOSAL_BASIS_MISMATCH`
 5. 结构必须严格符合 Zod 契约（未知字段拒绝、`sections`/`claims` 非空、字面量版本等）；`claims[].id` 必须全文档唯一 → `PROPOSAL_SCHEMA_INVALID`
+6. **逐字复用守卫**（确定性 EDM/DLP 对标）：宿主正文字段（方案标题/claim 文案/待澄清/被拒替代）不得逐字复用逐字稿原文——6-token 指纹比对，短于 6 token 的短语不受限 → `PROPOSAL_VERBATIM_REUSE`。proposal 虽为本地文档，claim 照抄原句仍是编辑层失职：原文由溯源附录承载，宿主只写自己的措辞
 
 ## 错误码
 
@@ -53,6 +54,7 @@
 | `PROPOSAL_MEETING_MISMATCH` | `meetingId` 与 analysis 不一致（规则 1） |
 | `PROPOSAL_REF_UNKNOWN` | `refs` 指向 analysis 中不存在的条目（规则 3） |
 | `PROPOSAL_BASIS_MISMATCH` | `meeting-fact` 缺 refs 或引用了未确立条目（规则 4） |
+| `PROPOSAL_VERBATIM_REUSE` | 宿主正文逐字复用了逐字稿原文（规则 6），消息只列命中字段路径、不回显文本 |
 
 接线层另有两个入口错误码，不属于 `validateProposal` 的契约错误：`PROPOSAL_MISSING`（要求 `proposal` 模式但未提供草稿）与 `RENDER_MODE_INVALID`（渲染器收到非法模式值）。`PROPOSAL_MISSING` 在 CLI 以 `<code>: <message>` 写入 stderr 并 exit 1；非法 `--mode` 值是 CLI 的参数错误（打印用法提示并 exit 1），MCP 侧则返回 `RENDER_MODE_INVALID` 稳定码；MCP 把两类失败都映射为 `isError: true`。
 

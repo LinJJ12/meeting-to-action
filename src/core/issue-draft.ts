@@ -1,11 +1,12 @@
 import { z } from "zod";
-import type { MeetingAnalysis } from "../domain/schema.js";
+import type { MeetingAnalysis, MeetingInput } from "../domain/schema.js";
 import {
   ISSUE_DRAFT_CONTRACT_VERSION,
   IssueDraftDocumentSchema,
   type IssueDraftDocument,
   type IssueErrorCode,
 } from "../domain/issue-draft.js";
+import { buildTranscriptFingerprint, findVerbatimReuse } from "./verbatim.js";
 
 export type IssueFactKind = "decision" | "action" | "risk" | "openQuestion" | "conflict";
 interface FactEntry {
@@ -27,12 +28,19 @@ export class IssueDraftContractError extends Error {
 
 /**
  * 校验宿主模型起草的 issue 草稿与其所转化的 analysis。
- * 只有「结构 + id 映射 + 事实/建议边界」是确定性的；issue 的取舍、文案与验收
- * 标准起草仍属宿主模型。refs 必须命中真实 analysis 条目；`meeting-fact` 只能
- * 引用已确立条目——confirmed 决定与不再是 proposed/unknown 的行动项（风险、
- * 待确认问题与分歧本身即会议记录在案的事实）。
+ * 只有「结构 + id 映射 + 事实/建议边界 + 逐字复用守卫」是确定性的；issue 的取舍、
+ * 语义忠实度与验收标准起草仍属宿主模型（SKILL 自检步 + 人工评审把关）。
+ * refs 必须命中真实 analysis 条目；`meeting-fact` 只能引用已确立条目——confirmed
+ * 决定与不再是 proposed/unknown 的行动项（风险、待确认问题与分歧本身即会议记录
+ * 在案的事实）。宿主正文字段不得逐字复用逐字稿原文（确定性 EDM/DLP 对标守卫）：
+ * 标题、四段正文、验收标准照抄原文会被要求改写，语义忠实的措辞请引用 refs 而非
+ * 复制原句。
  */
-export function validateIssueDraft(analysis: MeetingAnalysis, draft: unknown): IssueDraftDocument {
+export function validateIssueDraft(
+  input: MeetingInput,
+  analysis: MeetingAnalysis,
+  draft: unknown,
+): IssueDraftDocument {
   const candidate =
     draft !== null && typeof draft === "object"
       ? (draft as { contractVersion?: unknown })
@@ -103,6 +111,30 @@ export function validateIssueDraft(analysis: MeetingAnalysis, draft: unknown): I
       }
     }
   }
+  // 逐字复用守卫（确定性 EDM/DLP 对标）：宿主正文字段照抄逐字稿原文会随发布
+  // 外流（决议 ① 隐私优先），按字段路径拒绝、不回显命中文本。语义层面的忠实度
+  // 需要模型判断，不在此边界内——由 SKILL 自检步与人工评审把关。
+  const fingerprint = buildTranscriptFingerprint(input);
+  const hostTexts: Array<{ path: string; text: string }> = [];
+  document.issues.forEach((issue, index) => {
+    const base = "issues[" + index + "]";
+    hostTexts.push(
+      { path: base + ".title", text: issue.title },
+      { path: base + ".description", text: issue.description },
+      { path: base + ".background", text: issue.background },
+      { path: base + ".expectedOutcome", text: issue.expectedOutcome },
+      ...(issue.acceptanceCriteria ?? []).map((criterion, criterionIndex) => ({
+        path: base + ".acceptanceCriteria[" + criterionIndex + "]",
+        text: criterion,
+      })),
+    );
+  });
+  const reused = findVerbatimReuse(fingerprint, hostTexts);
+  if (reused.length)
+    throw new IssueDraftContractError(
+      "ISSUES_VERBATIM_REUSE",
+      "宿主正文与逐字稿存在逐字复用，请改写（命中字段）：" + reused.join("、"),
+    );
   return document;
 }
 

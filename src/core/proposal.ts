@@ -1,11 +1,12 @@
 import { z } from "zod";
-import type { MeetingAnalysis } from "../domain/schema.js";
+import type { MeetingAnalysis, MeetingInput } from "../domain/schema.js";
 import {
   PROPOSAL_CONTRACT_VERSION,
   ProposalDocumentSchema,
   type ProposalDocument,
   type ProposalErrorCode,
 } from "../domain/proposal.js";
+import { buildTranscriptFingerprint, findVerbatimReuse } from "./verbatim.js";
 
 export type ProposalFactKind = "decision" | "action" | "risk" | "openQuestion" | "conflict";
 interface FactEntry {
@@ -27,12 +28,19 @@ export class ProposalContractError extends Error {
 
 /**
  * 校验宿主模型起草的技术方案与其所依据的 analysis。
- * 只有「结构 + id 映射 + 事实/建议边界」是确定性的；章节取舍、方案推导与
- * 验收标准起草仍属宿主模型。`meeting-fact` claim 必须携带 refs 且全部指向
- * 已确立条目（confirmed 决定与非 proposed/unknown 行动项；风险、待确认问题
- * 与分歧本身即会议记录在案的事实）——背景/事实区不允许把提议升格为事实。
+ * 只有「结构 + id 映射 + 事实/建议边界 + 逐字复用守卫」是确定性的；章节取舍、
+ * 语义忠实度、方案推导与验收标准起草仍属宿主模型（SKILL 自检步 + 人工评审
+ * 把关）。`meeting-fact` claim 必须携带 refs 且全部指向已确立条目（confirmed
+ * 决定与非 proposed/unknown 行动项；风险、待确认问题与分歧本身即会议记录在案
+ * 的事实）——背景/事实区不允许把提议升格为事实。宿主正文字段不得逐字复用
+ * 逐字稿原文：proposal 虽为本地文档，claim 文案照抄原句仍是编辑层失职，应引用
+ * refs 并由溯源附录承载原文。
  */
-export function validateProposal(analysis: MeetingAnalysis, draft: unknown): ProposalDocument {
+export function validateProposal(
+  input: MeetingInput,
+  analysis: MeetingAnalysis,
+  draft: unknown,
+): ProposalDocument {
   const candidate =
     draft !== null && typeof draft === "object"
       ? (draft as { contractVersion?: unknown })
@@ -112,6 +120,32 @@ export function validateProposal(analysis: MeetingAnalysis, draft: unknown): Pro
           "meeting-fact claim 必须携带至少一条 refs",
         );
     }
+  // 逐字复用守卫（确定性 EDM/DLP 对标）：claim 文案照抄逐字稿原句属编辑层失职
+  // ——原文由溯源附录承载，宿主只写自己的措辞；按字段路径拒绝、不回显命中文本。
+  const fingerprint = buildTranscriptFingerprint(input);
+  const hostTexts: Array<{ path: string; text: string }> = [
+    { path: "proposal.title", text: document.proposal.title },
+  ];
+  document.proposal.sections.forEach((section, sectionIndex) => {
+    section.claims.forEach((claim, claimIndex) => {
+      const base = "proposal.sections[" + sectionIndex + "].claims[" + claimIndex + "]";
+      hostTexts.push(
+        { path: base + ".text", text: claim.text },
+        ...(claim.clarification === undefined
+          ? []
+          : [{ path: base + ".clarification", text: claim.clarification }]),
+        ...(claim.alternativesRejected === undefined
+          ? []
+          : [{ path: base + ".alternativesRejected", text: claim.alternativesRejected }]),
+      );
+    });
+  });
+  const reused = findVerbatimReuse(fingerprint, hostTexts);
+  if (reused.length)
+    throw new ProposalContractError(
+      "PROPOSAL_VERBATIM_REUSE",
+      "宿主正文与逐字稿存在逐字复用，请改写（命中字段）：" + reused.join("、"),
+    );
   return document;
 }
 

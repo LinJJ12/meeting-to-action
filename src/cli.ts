@@ -257,10 +257,10 @@ try {
       minutes = validateMinutes(meeting, analysis, await readMinutesJson(resolve(minutesPath)));
     let issues: IssueDraftDocument | undefined;
     if (issuesPath !== undefined)
-      issues = validateIssueDraft(analysis, await readIssuesJson(resolve(issuesPath)));
+      issues = validateIssueDraft(meeting, analysis, await readIssuesJson(resolve(issuesPath)));
     let proposal: ProposalDocument | undefined;
     if (proposalPath !== undefined)
-      proposal = validateProposal(analysis, await readProposalJson(resolve(proposalPath)));
+      proposal = validateProposal(meeting, analysis, await readProposalJson(resolve(proposalPath)));
     const report =
       mode === "issues"
         ? renderIssueDraftDocument(meeting, analysis, issues!, {

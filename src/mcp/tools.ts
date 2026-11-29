@@ -113,12 +113,14 @@ const codes = new Set([
   "ISSUES_MEETING_MISMATCH",
   "ISSUES_REF_UNKNOWN",
   "ISSUES_BASIS_MISMATCH",
+  "ISSUES_VERBATIM_REUSE",
   "PROPOSAL_MISSING",
   "PROPOSAL_SCHEMA_INVALID",
   "PROPOSAL_CONTRACT_UNSUPPORTED",
   "PROPOSAL_MEETING_MISMATCH",
   "PROPOSAL_REF_UNKNOWN",
   "PROPOSAL_BASIS_MISMATCH",
+  "PROPOSAL_VERBATIM_REUSE",
   "RENDER_MODE_INVALID",
 ]);
 /** 把内部错误收敛成稳定的工具错误码；导出供接线测试固定未在入口暴露的渲染器错误码。 */
@@ -214,12 +216,12 @@ export function callTool(
         let issues: IssueDraftDocument | undefined;
         if (a.issues !== undefined) {
           assertContentWithinLimit(a.issues);
-          issues = validateIssueDraft(analysis, parseIssuesDocument(a.issues));
+          issues = validateIssueDraft(meeting, analysis, parseIssuesDocument(a.issues));
         }
         let proposal: ProposalDocument | undefined;
         if (a.proposal !== undefined) {
           assertContentWithinLimit(a.proposal);
-          proposal = validateProposal(analysis, parseProposalDocument(a.proposal));
+          proposal = validateProposal(meeting, analysis, parseProposalDocument(a.proposal));
         }
         const mode = resolveReadingMode(a.mode, {
           minutes: document !== undefined,

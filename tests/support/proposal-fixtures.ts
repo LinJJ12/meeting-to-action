@@ -1,6 +1,6 @@
 import { ProposalDocumentSchema, type ProposalDocument } from "../../src/domain/proposal.js";
 import { ProposalContractError, validateProposal } from "../../src/core/proposal.js";
-import { analysisFixture } from "./minutes-fixtures.js";
+import { analysisFixture, inputFixture } from "./minutes-fixtures.js";
 
 // 与 minutes/issue fixtures 共用同一份合法 analysis（meeting-star）。
 // a1 进行中、d1 已确认、r1/q1/cf1 本身即事实；a2 为 proposed 仅限建议类引用。
@@ -79,5 +79,6 @@ export const mutatedProposal = (mutate: (draft: any) => void): ProposalDocument 
   return draft as ProposalDocument;
 };
 
-export const validateDoc = (draft: unknown) => validateProposal(analysisFixture(), draft);
+export const validateDoc = (draft: unknown) =>
+  validateProposal(inputFixture(), analysisFixture(), draft);
 export { ProposalContractError };
