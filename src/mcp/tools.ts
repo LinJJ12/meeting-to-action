@@ -8,7 +8,7 @@ import { splitTranscript } from "../core/split.js";
 import { validateAnalysis } from "../core/analysis.js";
 import { validateMinutes } from "../core/minutes.js";
 import { validateIssueDraft } from "../core/issue-draft.js";
-import { validateProposalDocument } from "../core/proposal.js";
+import { validateProposal } from "../core/proposal.js";
 import { renderMarkdown } from "../render/markdown.js";
 import { renderMinutesDocument, resolveReadingMode } from "../render/minutes.js";
 import { renderIssueDraftDocument } from "../render/issue-draft.js";
@@ -219,7 +219,7 @@ export function callTool(
         let proposal: ProposalDocument | undefined;
         if (a.proposal !== undefined) {
           assertContentWithinLimit(a.proposal);
-          proposal = validateProposalDocument(analysis, parseProposalDocument(a.proposal));
+          proposal = validateProposal(analysis, parseProposalDocument(a.proposal));
         }
         const mode = resolveReadingMode(a.mode, {
           minutes: document !== undefined,

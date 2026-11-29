@@ -1,6 +1,6 @@
-import type { MeetingAnalysis, MeetingInput } from "../domain/schema.js";
+import type { EvidenceRef, MeetingAnalysis, MeetingInput } from "../domain/schema.js";
 import type { ProposalClaim, ProposalDocument, ProposalSectionKind } from "../domain/proposal.js";
-import { validateProposalDocument } from "../core/proposal.js";
+import { validateProposal } from "../core/proposal.js";
 import {
   ACTION_STATUS_LABELS,
   DECISION_STATUS_LABELS,
@@ -11,7 +11,6 @@ import {
 } from "./minutes.js";
 import { escapeMarkdownInline as text } from "./escape.js";
 
-type EvidenceRef = MeetingAnalysis["decisions"][number]["evidence"][number];
 interface ProposalFact {
   kind: keyof typeof FACT_KIND_LABELS;
   summary: string;
@@ -68,7 +67,7 @@ export function renderProposalDocument(
   analysis: MeetingAnalysis,
   document: ProposalDocument,
 ): string {
-  const validated = validateProposalDocument(analysis, document);
+  const validated = validateProposal(analysis, document);
   const facts = indexProposalFacts(analysis);
   const segments = indexSegments(input);
   const blocks: string[] = ["# 技术方案：" + text(validated.proposal.title)];
@@ -163,9 +162,8 @@ function renderTraceAppendix(
   const remaining = [...facts].flatMap(([id, entries]) =>
     entries
       .filter((fact) => !cited.has(fact))
-      .map(
-        (fact) =>
-          "- " +
+      .flatMap((fact) => [
+        "- " +
           text(id) +
           "（" +
           FACT_KIND_LABELS[fact.kind] +
@@ -173,19 +171,22 @@ function renderTraceAppendix(
           text(fact.summary) +
           " — 证据：" +
           locator(fact.evidence[0], segments),
-      ),
+        // 附录全量原则（契约决议 7）：与 minutes 附录同构，多证据条目逐条展开，
+        // 不静默丢弃第二条及之后的证据。
+        ...fact.evidence.slice(1).map((extra) => "  - 证据：" + locator(extra, segments)),
+      ]),
   );
   // 议题没有 id、不可被引用，但与 minutes 附录同原则：全部议题证据保留在附录，
-  // 不静默丢弃任何分析产物的出处。
-  const topics = analysis.topics.map(
-    (topic) =>
-      "- " +
+  // 多证据议题逐条展开，不静默丢弃任何分析产物的出处。
+  const topics = analysis.topics.flatMap((topic) => [
+    "- " +
       text(topic.title) +
       "：" +
       text(topic.summary) +
       " — 证据：" +
       locator(topic.evidence[0], segments),
-  );
+    ...topic.evidence.slice(1).map((extra) => "  - 证据：" + locator(extra, segments)),
+  ]);
   return [
     "## 溯源附录",
     "### 条目证据",

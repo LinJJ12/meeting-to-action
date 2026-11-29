@@ -91,6 +91,22 @@ describe("report CLI proposal wiring", () => {
     expect(withIssues.status).toBe(2);
   });
 
+  it("rejects all three deliverable drafts together as usage error (exit 2)", () => {
+    const result = run(
+      "report",
+      inputPath,
+      "--analysis",
+      analysisPath,
+      "--minutes",
+      minutesPath,
+      "--issues",
+      issuesPath,
+      "--proposal",
+      proposalPath,
+    );
+    expect(result.status).toBe(2);
+  });
+
   it("rejects minutes modes with a proposal draft via MINUTES_MISSING (exit 1)", () => {
     const result = run(
       "report",

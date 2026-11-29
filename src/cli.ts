@@ -2,7 +2,7 @@ import { config as loadEnvConfig } from "dotenv";
 import { validateAnalysis } from "./core/analysis.js";
 import { validateMinutes } from "./core/minutes.js";
 import { validateIssueDraft } from "./core/issue-draft.js";
-import { validateProposalDocument } from "./core/proposal.js";
+import { validateProposal } from "./core/proposal.js";
 import { MeetingInputSchema } from "./domain/schema.js";
 import type { MinutesDocument } from "./domain/minutes.js";
 import type { IssueDraftDocument } from "./domain/issue-draft.js";
@@ -260,7 +260,7 @@ try {
       issues = validateIssueDraft(analysis, await readIssuesJson(resolve(issuesPath)));
     let proposal: ProposalDocument | undefined;
     if (proposalPath !== undefined)
-      proposal = validateProposalDocument(analysis, await readProposalJson(resolve(proposalPath)));
+      proposal = validateProposal(analysis, await readProposalJson(resolve(proposalPath)));
     const report =
       mode === "issues"
         ? renderIssueDraftDocument(meeting, analysis, issues!, {

@@ -32,10 +32,7 @@ export class ProposalContractError extends Error {
  * 已确立条目（confirmed 决定与非 proposed/unknown 行动项；风险、待确认问题
  * 与分歧本身即会议记录在案的事实）——背景/事实区不允许把提议升格为事实。
  */
-export function validateProposalDocument(
-  analysis: MeetingAnalysis,
-  draft: unknown,
-): ProposalDocument {
+export function validateProposal(analysis: MeetingAnalysis, draft: unknown): ProposalDocument {
   const candidate =
     draft !== null && typeof draft === "object"
       ? (draft as { contractVersion?: unknown })

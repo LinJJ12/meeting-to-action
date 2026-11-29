@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
-import { validateProposalDocument, ProposalContractError } from "../src/core/proposal.js";
+import { validateProposal, ProposalContractError } from "../src/core/proposal.js";
+import { MeetingAnalysisSchema } from "../src/domain/schema.js";
 import { analysisFixture } from "./support/minutes-fixtures.js";
 import { proposalFixture, mutatedProposal } from "./support/proposal-fixtures.js";
 
@@ -7,14 +8,14 @@ const codeOf = (error: unknown): string =>
   error instanceof ProposalContractError ? error.code : "";
 
 it("accepts the valid fixture proposal", () => {
-  const document = validateProposalDocument(analysisFixture(), proposalFixture());
+  const document = validateProposal(analysisFixture(), proposalFixture());
   expect(document.proposal.sections).toHaveLength(5);
 });
 
 it("rejects an unsupported contract version before structure checks", () => {
   const draft = { ...proposalFixture(), contractVersion: "9.9" };
   try {
-    validateProposalDocument(analysisFixture(), draft);
+    validateProposal(analysisFixture(), draft);
     throw new Error("expected PROPOSAL_CONTRACT_UNSUPPORTED");
   } catch (error) {
     expect(codeOf(error)).toBe("PROPOSAL_CONTRACT_UNSUPPORTED");
@@ -25,33 +26,27 @@ it("rejects structural violations with the schema code", () => {
   const unknownField = mutatedProposal((draft) => {
     draft.proposal.sections[0].claims[0].owner = "某人";
   });
-  expect(() => validateProposalDocument(analysisFixture(), unknownField)).toThrow(
+  expect(() => validateProposal(analysisFixture(), unknownField)).toThrow(
     /PROPOSAL_SCHEMA_INVALID/,
   );
   const badKind = mutatedProposal((draft) => {
     draft.proposal.sections[0].kind = "summary";
   });
-  expect(() => validateProposalDocument(analysisFixture(), badKind)).toThrow(
-    /PROPOSAL_SCHEMA_INVALID/,
-  );
+  expect(() => validateProposal(analysisFixture(), badKind)).toThrow(/PROPOSAL_SCHEMA_INVALID/);
   const badBasis = mutatedProposal((draft) => {
     draft.proposal.sections[0].claims[0].basis = "confirmed";
   });
-  expect(() => validateProposalDocument(analysisFixture(), badBasis)).toThrow(
-    /PROPOSAL_SCHEMA_INVALID/,
-  );
+  expect(() => validateProposal(analysisFixture(), badBasis)).toThrow(/PROPOSAL_SCHEMA_INVALID/);
   const emptySections = mutatedProposal((draft) => {
     draft.proposal.sections = [];
   });
-  expect(() => validateProposalDocument(analysisFixture(), emptySections)).toThrow(
+  expect(() => validateProposal(analysisFixture(), emptySections)).toThrow(
     /PROPOSAL_SCHEMA_INVALID/,
   );
   const emptyClaims = mutatedProposal((draft) => {
     draft.proposal.sections[0].claims = [];
   });
-  expect(() => validateProposalDocument(analysisFixture(), emptyClaims)).toThrow(
-    /PROPOSAL_SCHEMA_INVALID/,
-  );
+  expect(() => validateProposal(analysisFixture(), emptyClaims)).toThrow(/PROPOSAL_SCHEMA_INVALID/);
 });
 
 it("rejects a proposal that refers to another meeting", () => {
@@ -59,7 +54,7 @@ it("rejects a proposal that refers to another meeting", () => {
     draft.meetingId = "meeting-other";
   });
   try {
-    validateProposalDocument(analysisFixture(), draft);
+    validateProposal(analysisFixture(), draft);
     throw new Error("expected PROPOSAL_MEETING_MISMATCH");
   } catch (error) {
     expect(codeOf(error)).toBe("PROPOSAL_MEETING_MISMATCH");
@@ -70,13 +65,44 @@ it("rejects duplicate claim ids and duplicate refs with the schema code", () => 
   const duplicateId = mutatedProposal((draft) => {
     draft.proposal.sections[1].claims[0].id = "claim-1";
   });
-  expect(() => validateProposalDocument(analysisFixture(), duplicateId)).toThrow(/claims\[\]\.id/);
+  expect(() => validateProposal(analysisFixture(), duplicateId)).toThrow(/claims\[\]\.id/);
+  try {
+    validateProposal(analysisFixture(), duplicateId);
+  } catch (error) {
+    expect((error as Error).message).not.toContain("claim-1");
+  }
   const duplicateRefs = mutatedProposal((draft) => {
     draft.proposal.sections[0].claims[0].refs = ["d1", "d1"];
   });
-  expect(() => validateProposalDocument(analysisFixture(), duplicateRefs)).toThrow(
-    /refs 不能有重复引用/,
-  );
+  expect(() => validateProposal(analysisFixture(), duplicateRefs)).toThrow(/refs 不能有重复引用/);
+  try {
+    validateProposal(analysisFixture(), duplicateRefs);
+  } catch (error) {
+    expect((error as Error).message).not.toContain("d1");
+  }
+});
+
+it("accepts meeting-fact claims citing every established action status", () => {
+  const base = JSON.parse(JSON.stringify(analysisFixture()));
+  for (const status of ["accepted", "in_progress", "done", "blocked"]) {
+    const mutated = MeetingAnalysisSchema.parse({
+      ...base,
+      actionItems: base.actionItems.map((item: any) =>
+        item.id === "a1" ? { ...item, status } : item,
+      ),
+    });
+    const draft = mutatedProposal((draft) => {
+      draft.proposal.sections = [
+        {
+          kind: "background",
+          claims: [
+            { id: "claim-x", text: "灰度名单整理推进中。", basis: "meeting-fact", refs: ["a1"] },
+          ],
+        },
+      ];
+    });
+    expect(validateProposal(mutated, draft).proposal.sections).toHaveLength(1);
+  }
 });
 
 it("rejects unknown refs with the ref code", () => {
@@ -84,7 +110,7 @@ it("rejects unknown refs with the ref code", () => {
     draft.proposal.sections[0].claims[0].refs = ["ghost"];
   });
   try {
-    validateProposalDocument(analysisFixture(), draft);
+    validateProposal(analysisFixture(), draft);
     throw new Error("expected PROPOSAL_REF_UNKNOWN");
   } catch (error) {
     expect(codeOf(error)).toBe("PROPOSAL_REF_UNKNOWN");
@@ -96,7 +122,7 @@ it("rejects meeting-fact claims without refs or citing non-established entries",
     delete draft.proposal.sections[0].claims[0].refs;
   });
   try {
-    validateProposalDocument(analysisFixture(), noRefs);
+    validateProposal(analysisFixture(), noRefs);
     throw new Error("expected PROPOSAL_BASIS_MISMATCH");
   } catch (error) {
     expect(codeOf(error)).toBe("PROPOSAL_BASIS_MISMATCH");
@@ -106,7 +132,7 @@ it("rejects meeting-fact claims without refs or citing non-established entries",
     draft.proposal.sections[3].claims[0].refs = ["a2"];
   });
   try {
-    validateProposalDocument(analysisFixture(), proposedAction);
+    validateProposal(analysisFixture(), proposedAction);
     throw new Error("expected PROPOSAL_BASIS_MISMATCH");
   } catch (error) {
     expect(codeOf(error)).toBe("PROPOSAL_BASIS_MISMATCH");
@@ -120,5 +146,5 @@ it("does not apply basis restrictions to suggestion and to-confirm claims", () =
     draft.proposal.sections[1].claims[0].refs = ["a2"];
     delete draft.proposal.sections[2].claims[0].clarification;
   });
-  expect(validateProposalDocument(analysisFixture(), draft).proposal.sections).toHaveLength(5);
+  expect(validateProposal(analysisFixture(), draft).proposal.sections).toHaveLength(5);
 });

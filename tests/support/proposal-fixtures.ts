@@ -1,5 +1,5 @@
 import { ProposalDocumentSchema, type ProposalDocument } from "../../src/domain/proposal.js";
-import { ProposalContractError, validateProposalDocument } from "../../src/core/proposal.js";
+import { ProposalContractError, validateProposal } from "../../src/core/proposal.js";
 import { analysisFixture } from "./minutes-fixtures.js";
 
 // 与 minutes/issue fixtures 共用同一份合法 analysis（meeting-star）。
@@ -79,5 +79,5 @@ export const mutatedProposal = (mutate: (draft: any) => void): ProposalDocument 
   return draft as ProposalDocument;
 };
 
-export const validateDoc = (draft: unknown) => validateProposalDocument(analysisFixture(), draft);
+export const validateDoc = (draft: unknown) => validateProposal(analysisFixture(), draft);
 export { ProposalContractError };

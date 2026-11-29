@@ -69,7 +69,7 @@ npm run dev -- inspect examples/sample-meeting.md --out normalized.json
 npm run dev -- report normalized.json --analysis analysis.json --out report.md
 ```
 
-需要更紧凑的中文纪要或行动清单时，在已校验的 analysis 之上追加 `--minutes minutes.json`（契约见[会议纪要展示契约](docs/contracts/MINUTES-CONTRACT.md)）；`--mode` 可选 `minutes` / `actions` / `evidence`。可对照[虚构会议示例](examples/agent-workflow/README.md)。
+需要更多交付物时，在已校验的 analysis 之上按需追加草稿：`--minutes minutes.json`（纪要/行动清单，见[会议纪要展示契约](docs/contracts/MINUTES-CONTRACT.md)）、`--issues issues.json`（Issue 草稿，见[Issue 草稿展示契约](docs/contracts/ISSUE-DRAFT-CONTRACT.md)，`--no-quotes` 渲染不含逐字引文的发布版）或 `--proposal proposal.json`（技术方案，见[技术方案展示契约](docs/contracts/PROPOSAL-CONTRACT.md)）；`--mode` 可选 `minutes` / `actions` / `evidence` / `issues` / `proposal`，三个草稿一次只能给一个。可对照[虚构会议示例](examples/agent-workflow/README.md)。
 
 ## 可选：独立模型分析
 

@@ -61,6 +61,22 @@ it("renders verbatim quotes by default and locator-only with quotes:false", () =
   expect(withoutQuotes).not.toContain("“");
 });
 
+it("publish variant hides analysis statement text from linked entries and conflicts", () => {
+  const without = renderIssueDraftDocument(input, analysis, draft, { quotes: false });
+  // d1.statement 与逐字稿 seg4 原文逐字相同：发布版关联条目只剩 id/kind/状态，
+  // 语句性文本一律不渲染（泄漏探针回归：quotes:false 全段文本扫描）。
+  for (const segment of input.segments) expect(without).not.toContain(segment.text);
+  expect(without).toContain("`d1`（决定 · 已确认决定）");
+  expect(without).not.toContain("发布窗口定在下周三。");
+  expect(without).toContain("`a1`（行动项 · 进行中）— 负责人：苏禾 ｜ 期限：周五");
+  // 分歧描述同口径隐藏，只保留 id。
+  expect(without).toContain("> - 未解决分歧 cf1");
+  expect(without).not.toContain("对灰度比例存在分歧");
+  // 对照：本地审阅版（默认）保留全部事实文本。
+  const withQuotes = renderIssueDraftDocument(input, analysis, draft);
+  expect(withQuotes).toContain("`d1`（决定 · 已确认决定）：发布窗口定在下周三。");
+});
+
 it("renders a soft-gate conflict warning only when conflicts exist", () => {
   const output = renderIssueDraftDocument(input, analysis, draft);
   expect(output).toContain("> **发布前请确认**：源会议存在以下未解决分歧。");

@@ -13,13 +13,15 @@ import { escapeMarkdownInline as text } from "./escape.js";
 
 export interface RenderIssueDraftOptions {
   /**
-   * 引句公开度（决议 ①）：默认 true（本地审阅版，全溯源）；false 为发布版渲染，
-   * 原文依据只剩文件/segment/行号/时间戳定位，绝不携带逐字引文。
+   * 引句公开度（决议 ①）：默认 true（本地审阅版，全溯源）；false 为发布版渲染。
+   * 发布版排除三类文本：EvidenceRef 逐字引文（原文依据只剩文件/segment/行号/
+   * 时间戳定位）、analysis 语句性字段（关联条目的 statement/title 等常与逐字稿
+   * 原文逐字相同，按隐私优先取保守缺省不渲染）与分歧描述；宿主撰写的四段正文
+   * 属决议三层模型的第二层，不受此开关控制，由 SKILL 发布确认步把关。
    */
   quotes?: boolean;
 }
 
-type ActionStatus = MeetingAnalysis["actionItems"][number]["status"];
 interface IssueFact {
   kind: keyof typeof FACT_KIND_LABELS;
   summary: string;
@@ -49,16 +51,16 @@ export function renderIssueDraftDocument(
   options: RenderIssueDraftOptions = {},
 ): string {
   const validated = validateIssueDraft(analysis, document);
-  const includeQuote = options.quotes !== false;
+  const publish = options.quotes === false;
   const facts = indexIssueFacts(analysis);
   const segments = indexSegments(input);
   const blocks: string[] = ["# Issue 草稿：" + text(input.meeting.title)];
   const metaLine = renderMetaLine(input);
   if (metaLine !== undefined) blocks.push(metaLine);
-  const conflicts = renderConflictWarning(analysis);
+  const conflicts = renderConflictWarning(analysis, publish);
   if (conflicts !== undefined) blocks.push(conflicts);
   for (const issue of validated.issues)
-    blocks.push(renderIssue(issue, renderSourceLine(input), facts, segments, includeQuote));
+    blocks.push(renderIssue(issue, renderSourceLine(input), facts, segments, publish));
   blocks.push(DISCLAIMER);
   return blocks.join("\n\n") + "\n";
 }
@@ -89,13 +91,14 @@ function renderSourceLine(input: MeetingInput): string {
 
 /**
  * 决议 ⑤（软门禁）：conflicts 非空时输出显著警告段，提示发布前向参会人确认，
- * 不阻断渲染——分歧未必与待发布 issue 相关。
+ * 不阻断渲染——分歧未必与待发布 issue 相关。发布版只列分歧 id，不渲染描述。
  */
-function renderConflictWarning(analysis: MeetingAnalysis): string | undefined {
+function renderConflictWarning(analysis: MeetingAnalysis, publish: boolean): string | undefined {
   if (!analysis.conflicts.length) return undefined;
-  const lines = analysis.conflicts.map(
-    (conflict) => "> - 未解决分歧 " + text(conflict.id) + "：" + text(conflict.description),
-  );
+  const lines = analysis.conflicts.map((conflict) => {
+    const detail = publish ? "" : "：" + text(conflict.description);
+    return "> - 未解决分歧 " + text(conflict.id) + detail;
+  });
   return ["> **发布前请确认**：源会议存在以下未解决分歧。", ...lines].join("\n");
 }
 
@@ -104,7 +107,7 @@ function renderIssue(
   sourceLine: string,
   facts: IssueFactIndex,
   segments: Map<string, SegmentMeta>,
-  includeQuote: boolean,
+  publish: boolean,
 ): string {
   const lines: string[] = ["## [" + text(issue.id) + "] " + text(issue.title)];
   lines.push(sourceLine);
@@ -132,36 +135,39 @@ function renderIssue(
     );
   if (issue.labels?.length)
     lines.push("", "**建议标签**：" + issue.labels.map((label) => text(label)).join("、"));
-  lines.push("", "**关联会议条目**", "", ...issue.refs.map((ref) => renderRefSummary(ref, facts)));
   lines.push(
     "",
-    "**原文依据**",
+    "**关联会议条目**",
     "",
-    ...renderIssueEvidence(issue.refs, facts, segments, includeQuote),
+    ...issue.refs.map((ref) => renderRefSummary(ref, facts, publish)),
   );
+  lines.push("", "**原文依据**", "", ...renderIssueEvidence(issue.refs, facts, segments, publish));
   return lines.join("\n");
 }
 
 /**
  * 事实只从 analysis 解析（负责人/期限/状态），草稿永远不重打事实——
- * 这是跨交付物一致性（roadmap §5.5）的结构性保证。
+ * 这是跨交付物一致性（roadmap §5.5）的结构性保证。发布版不渲染
+ * statement/title 等语句性文本（见 RenderIssueDraftOptions.quotes 注释）。
  */
-function renderRefSummary(ref: string, facts: IssueFactIndex): string {
+function renderRefSummary(ref: string, facts: IssueFactIndex, publish: boolean): string {
   const entries = facts.get(ref);
   if (!entries?.length) return "- `" + text(ref) + "`：未解析到分析条目（引用不可达）";
-  return entries.map((fact) => "- " + formatRefLine(ref, fact)).join("\n");
+  return entries.map((fact) => "- " + formatRefLine(ref, fact, publish)).join("\n");
 }
 
-function formatRefLine(ref: string, fact: IssueFact): string {
+function formatRefLine(ref: string, fact: IssueFact, publish: boolean): string {
   let label: string = FACT_KIND_LABELS[fact.kind];
   if (fact.status !== undefined && (fact.kind === "action" || fact.kind === "decision")) {
     const labels = fact.kind === "action" ? ACTION_STATUS_LABELS : DECISION_STATUS_LABELS;
     label += " · " + (labels[fact.status as keyof typeof labels] ?? text(fact.status));
   }
-  let line = "`" + text(ref) + "`（" + label + "）：" + text(fact.summary);
+  let line = "`" + text(ref) + "`（" + label + "）";
+  if (!publish) line += "：" + text(fact.summary);
   if (fact.kind === "action")
     line +=
-      " — 负责人：" +
+      (publish ? "—" : " —") +
+      " 负责人：" +
       (fact.assignee === undefined ? "未指定" : text(fact.assignee)) +
       " ｜ 期限：" +
       (fact.dueDate === undefined ? "未指定" : text(fact.dueDate));
@@ -172,11 +178,11 @@ function renderIssueEvidence(
   refs: readonly string[],
   facts: IssueFactIndex,
   segments: Map<string, SegmentMeta>,
-  includeQuote: boolean,
+  publish: boolean,
 ): string[] {
   const lines: string[] = [];
   const locator = (ref: EvidenceRef) =>
-    formatEvidenceLocator(ref, QUOTE_LIMIT, false, segments, includeQuote);
+    formatEvidenceLocator(ref, QUOTE_LIMIT, false, segments, !publish);
   for (const ref of refs)
     for (const fact of facts.get(ref) ?? []) {
       if (!fact.evidence.length) continue;

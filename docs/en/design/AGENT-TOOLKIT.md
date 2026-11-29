@@ -70,9 +70,9 @@ Implemented using the stable official TypeScript SDK and stdio; see [setup, limi
 |---|---|---|
 | `prepare_meeting` | `{content: string, fileName: string, title?: string}` | `MeetingInputSchema` |
 | `split_transcript` | `{input: MeetingInput, maxChars: positive integer}` | Ordered chunks with original segment IDs and source line ranges |
-| `get_meeting_schema` | `{contractVersion: "1.0"}` | Generated JSON Schemas for input and full analysis |
+| `get_meeting_schema` | `{contractVersion: "1.0"}` | Generated JSON Schemas for input, full analysis, issue drafts and proposals |
 | `validate_analysis` | `{input: MeetingInput, analysis: unknown}` | Validated full analysis, or stable error codes |
-| `render_report` | `{input: MeetingInput, analysis: unknown, minutes?: MinutesDocument, mode?: "minutes" / "actions" / "evidence", appendix?: boolean}` | Markdown only after the same full validation |
+| `render_report` | `{input, analysis, minutes?, issues?, proposal?, mode?: "minutes" / "actions" / "evidence" / "issues" / "proposal", appendix?, quotes?}` — at most one deliverable draft | Markdown only after the same full validation |
 
 JSON Schemas must be generated from Zod, not hand-maintained. Tool argument objects reject unknown fields. Use bounded request sizes; implemented limits: 2 MiB UTF-8 content, 10,000 segments, a 4 MiB transport/request bound, 200 evidence references per entry and 4,000-character quotes. The `report` command also stat-checks its input (2 MiB) and analysis (4 MiB) files before reading. All are covered by local tests. Splitting must preserve evidence coordinates, split oversized segments on line boundaries, and explicitly reject an oversized single line until a column-aware contract exists. These source-preserving behaviors are implemented. Chunk output is not a source rewrite.
 

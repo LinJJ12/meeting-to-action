@@ -2,7 +2,7 @@
 
 独立、带版本号的行动转化契约：它描述「会议分析 → 结构清楚的技术方案」，与 minutes-contract@1.0、issue-draft@1.0 一样**不拥有事实**。负责人、期限、状态等一律来自 `analysis-schema@1.0` 的 `decisions`、`actionItems`、`risks`、`openQuestions`、`conflicts`；方案只承载章节化 claim、逐条 basis 标注与可选 id 引用。
 
-- 运行时契约：`src/domain/proposal.ts`（Zod，`.strict()`）；校验器：`validateProposalDocument(analysis, draft)`（`src/core/proposal.ts`）；渲染器：`renderProposalDocument(input, analysis, document)`（`src/render/proposal.ts`）。
+- 运行时契约：`src/domain/proposal.ts`（Zod，`.strict()`）；校验器：`validateProposal(analysis, draft)`（`src/core/proposal.ts`）；渲染器：`renderProposalDocument(input, analysis, document)`（`src/render/proposal.ts`）。
 - 导出产物：`skills/meeting-to-action/references/proposal.schema.json`，由 `npm run skill:schema` 生成，随契约改动提交。
 - 与 `issue-draft@1.0` 是两个独立契约（决议 ②）；basis 词汇表与 issue-draft@1.0 共用同一枚举；`analysis-schema@1.0` 不新增、不修改任何字段（决议 ⑥）。
 - proposal 是本地文档：渲染始终携带完整证据，无 `quotes` 裁剪开关。
@@ -54,7 +54,7 @@
 | `PROPOSAL_REF_UNKNOWN` | `refs` 指向 analysis 中不存在的条目（规则 3） |
 | `PROPOSAL_BASIS_MISMATCH` | `meeting-fact` 缺 refs 或引用了未确立条目（规则 4） |
 
-接线层另有两个入口错误码，不属于 `validateProposalDocument` 的契约错误：`PROPOSAL_MISSING`（要求 `proposal` 模式但未提供草稿）与 `RENDER_MODE_INVALID`（渲染器收到非法模式值）。CLI 以 `<code>: <message>` 写入 stderr 并 exit 1；MCP 把两者映射为 `isError: true` 的稳定码。
+接线层另有两个入口错误码，不属于 `validateProposal` 的契约错误：`PROPOSAL_MISSING`（要求 `proposal` 模式但未提供草稿）与 `RENDER_MODE_INVALID`（渲染器收到非法模式值）。`PROPOSAL_MISSING` 在 CLI 以 `<code>: <message>` 写入 stderr 并 exit 1；非法 `--mode` 值是 CLI 的参数错误（打印用法提示并 exit 1），MCP 侧则返回 `RENDER_MODE_INVALID` 稳定码；MCP 把两类失败都映射为 `isError: true`。
 
 ## 渲染与接线
 
@@ -74,7 +74,7 @@ MCP `render_report`：
 
 - 可选参数 `proposal`（JSON 字符串，受 2 MiB 内容上限约束）；与 `minutes`/`issues` 同时提供以 INPUT_INVALID 拒绝。
 - `get_meeting_schema` 响应包含 `proposal` JSON Schema。
-- 渲染前顺序固定：`validateAnalysis`（既有）→ `validateProposalDocument`（有 proposal 时）→ 渲染；返回 `{markdown}`。
+- 渲染前顺序固定：`validateAnalysis`（既有）→ `validateProposal`（有 proposal 时）→ 渲染；返回 `{markdown}`。
 
 ## 与 analysis-schema@1.0 的关系
 

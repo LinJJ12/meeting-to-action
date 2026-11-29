@@ -69,7 +69,7 @@ npm run dev -- inspect examples/sample-meeting.md --out normalized.json
 npm run dev -- report normalized.json --analysis analysis.json --out report.md
 ```
 
-For a more compact Chinese minutes document or an action list, append `--minutes minutes.json` on top of the validated analysis (see the [minutes display contract](../contracts/MINUTES-CONTRACT.md)); `--mode` selects `minutes` / `actions` / `evidence`. Compare with the [fictional meeting example](../../examples/agent-workflow/README.md).
+For additional deliverables, append the draft you need on top of the validated analysis: `--minutes minutes.json` (minutes / action list, see the [minutes display contract](../contracts/MINUTES-CONTRACT.md)), `--issues issues.json` (issue drafts, see the [issue draft contract](../contracts/ISSUE-DRAFT-CONTRACT.md); `--no-quotes` renders a publish variant without verbatim quotes) or `--proposal proposal.json` (technical proposal, see the [proposal contract](../contracts/PROPOSAL-CONTRACT.md)); `--mode` selects `minutes` / `actions` / `evidence` / `issues` / `proposal`, and at most one draft may be supplied per render. Compare with the [fictional meeting example](../../examples/agent-workflow/README.md).
 
 ## Optional: standalone model analysis
 

@@ -61,7 +61,6 @@ export const ProposalDocumentSchema = z
     proposal: ProposalBodySchema,
   })
   .strict();
-export type ProposalBasis = IssueBasis;
 export type ProposalClaim = z.infer<typeof ProposalClaimSchema>;
 export type ProposalSection = z.infer<typeof ProposalSectionSchema>;
 export type ProposalBody = z.infer<typeof ProposalBodySchema>;

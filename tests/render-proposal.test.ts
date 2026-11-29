@@ -57,6 +57,34 @@ it("renders a trace appendix with resolved facts and lists uncited entries", () 
   expect(output.trimEnd().endsWith("标注「AI 建议」「待确认」的内容不构成事实断言。")).toBe(true);
 });
 
+it("renders every evidence entry for topics and uncited analysis items", () => {
+  // B1 回归（Spec Review K 项）：多证据条目不得静默截断——附录全量展开，
+  // 与 minutes 附录行为一致。fixture 原本全单证据，截断路径对旧测试不可见。
+  const multi = {
+    ...JSON.parse(JSON.stringify(analysis)),
+    topics: analysis.topics.map((topic) => ({
+      ...topic,
+      evidence: [...topic.evidence, topic.evidence[0]],
+    })),
+    actionItems: analysis.actionItems.map((item) =>
+      item.id === "a3" ? { ...item, evidence: [...item.evidence, item.evidence[0]] } : item,
+    ),
+  };
+  const output = renderProposalDocument(input, multi, document);
+  // 议题证据：第二条证据以缩进行完整渲染。
+  const topicBlock = output.split("### 议题证据")[1]!.split("### ")[0]!;
+  expect(topicBlock).toContain("— 证据：s1 / seg1 / 行 1 / 10:00");
+  expect(topicBlock).toContain("  - 证据：s1 / seg1 / 行 1 / 10:00");
+  // a3 已被 fixture 的 claim-6 引用：两条证据在「条目证据」节全量展开。
+  const citedBlock = output.split("### 条目证据")[1]!.split("### ")[0]!;
+  expect(citedBlock).toContain("a3（行动项 · 受阻）— 证据：s1 / seg5 / 行 6 / 10:10");
+  expect(citedBlock).toContain("    - 证据：s1 / seg5 / 行 6 / 10:10");
+  // 未引用条目（a2/cf1）仍完整保留出处。
+  const remainingBlock = output.split("### 未在正文引用的分析条目")[1]!;
+  expect(remainingBlock).toContain("a2（行动项）：补充支付回调监控");
+  expect(remainingBlock).toContain("cf1（分歧）：对灰度比例存在分歧");
+});
+
 it("escapes model-authored text", () => {
   const hostile = mutatedProposal((draft) => {
     draft.proposal.title = "*方案* [x](https://y)";
