@@ -34,6 +34,72 @@ Run the full preflight before committing. CI runs the same seven steps on push a
 
 For individual scripts: `npm run format` auto-formats, `npm run skill:schema` regenerates the contract schemas inside the Skill, and `npm run plugin:check-installed` verifies the plugin installation on a local Codex.
 
+## Collaboration workflow (six stages)
+
+Process convention effective from 2026-11-29. A development task passes through six stages: **Brainstorm (requirements clarification) → Design (solution design) → Plan (task planning) → Execute (implementation) → Verify (validation and review) → Ship (delivery and continuity)**. Each stage carries three constraints: a **Skill** (how the agent acts), an **Artifact** (material that persists confirmed facts), and a **Gate** (a pass condition that stops work when unmet).
+
+- The six stages are a **risk map, not a pipeline**: reinforce whichever stage tends to lose control first. Going back is a normal move — Execute finding the design unsupportable returns to Design, Verify finding a missed requirement returns to Plan; pressing forward despite conflicting evidence drags small problems into expensive rework.
+- **Scale by task size**: single-file, low-risk fixes take the direct path (direct conversation + preflight + an ordinary PR); tasks that cross modules, touch contracts, privacy, or releases, or need multi-person relay and long-term maintenance, must go through the full stages.
+- Stage practice in this repository follows the #39 decision-version milestones (issue splitting, acceptance criteria, one topic per PR).
+
+### 1. Brainstorm · Requirements clarification
+
+**Gate: key trade-offs are confirmed; do not move on to design or implementation before that.**
+
+- **Facts vs decisions**: facts findable in the repo, issues, or contract documents (affected modules, existing conventions, contract state) are looked up by the AI, not pushed to humans; trade-offs with business consequences (scope, priority, compatibility cost, privacy stance, what NOT to do) must be decided by the maintainer. The AI may lay out options with a recommended answer, but must not decide for the team.
+- Ask one question at a time and wait for the answer; walk the decision tree branch by branch. Dumping several questions at once lets the unanswered ones get silently defaulted.
+- **Artifact**: conclusions go into the issue's "Scope / Non-goals / Acceptance" or the plan comment. "Ask when unsure; never turn guesses into implementation" thereby becomes a checkable behavior.
+
+### 2. Design · Solution design
+
+**Gate: boundaries and test entry points are confirmed.**
+
+- Design material stays short, with five elements: goal and boundaries, where it enters the existing system, interface/contract impact, compatibility and degradation strategy, and **explicit non-goals**.
+- **Test seams first**: decide where results will be observed before implementing (prefer existing seams — CLI/MCP entry points, validator negative probes, contract tests); do not invent observation points on the fly during execution.
+- Respect existing contract documents (DATA-SCHEMA / MINUTES-CONTRACT / ISSUE-DRAFT-CONTRACT / PROPOSAL-CONTRACT) and existing decisions in `docs/design/`: when a new plan conflicts, either change the plan or explicitly revise and explain in the PR — never bypass.
+- Keep terminology consistent with the contract documents and the domain vocabulary in [INDEX.md](INDEX.md); do not invent a parallel vocabulary.
+
+### 3. Plan · Task planning
+
+**Gate: every task can state its completion conditions; the breakdown is approved by the maintainer before work starts.**
+
+- **Vertical slices**: each task cuts a narrow but complete path through contract, implementation, entry points, and tests, demoable and verifiable on its own — never horizontal slices by technical layer ("change the schema" and "change the renderer" each finish but do not fit together).
+- Size each slice to **fit stably in a single fresh session**; declare blocking order explicitly when slices depend on each other.
+- Every task carries acceptance criteria (given… when… then…, or a checkable list); a slice that cannot state "what it delivers end to end" is not yet split right.
+- **Artifact**: milestones and task breakdowns in the roadmap / issues (worked example: the M2.x split in §10 of the #39 decision version).
+
+### 4. Execute · Implementation
+
+**Gate: the current slice has fresh, reproducible verification evidence; without evidence, do not advance to the next one.**
+
+- Implementation input is the Plan's output: do not work from memory, do not widen scope on your own; out-of-scope findings go to a new issue.
+- **Test first**: write the failing test (RED), then the minimal implementation to turn it green (GREEN). Where strict unit tests do not fit (protocols, complex UI), use contract checks or integration runs instead — but the observation point must be a seam chosen at the Design stage.
+- **Short feedback loop**: run unit tests and typechecking frequently while working; run the full preflight once at the end (see "Quick start"); one change, one topic, small commits.
+- When failures repeat and point at the plan itself, go back to Design and re-examine the boundaries instead of force-fixing at the execution layer.
+
+### 5. Verify · Validation and review
+
+**Gate: blockers cleared and fresh verification evidence in the PR "Verification" section; unresolved blockers block release.**
+
+- **Dual-axis review** (practiced since PRs #55/#56, codified here): pin the comparison point (e.g., a definite `origin/main...HEAD` diff) and review two axes independently —
+  - **Standards axis**: does the code conform to this repo's conventions (each section of this document, error-code discipline, privacy red lines, documentation sync duties)?
+  - **Spec axis**: does the implementation faithfully cover every scope item and acceptance criterion of the originating issue/plan — no scope creep, no omissions?
+  - Present the two reports **separately, without merging or reranking**, so "well-written code" cannot average away "the wrong requirement"; triage findings into Blocker / Should-fix / Nit; unresolved blockers block release.
+- **Never self-certify completion**: every "verified" claim must include the commands run and output summaries; "it should pass" is not evidence. The AI sweeps the diff, traces call chains, runs tests, and inspects error branches; whether risk is acceptable, whether the requirement is interpreted correctly, and what blocks release are maintainer judgments.
+- Mechanical checks defer to preflight + CI (see "Quick start" and "Testing and verification"); tests only answer the questions they encode, so the Spec axis walks requirement assertions (e.g., "published output must not contain analysis sentence text") and data flows manually.
+- For privacy-relevant changes, add a **silent-leak probe**: specifically check whether transcript content or user data could surface where it must not — published renders, logs, error details.
+
+### 6. Ship · Delivery and continuity
+
+**Gate: the release and continuation path is closed; merging code is not completing delivery.**
+
+- PR four-part structure and CHANGELOG / release records (see "Branches, commits, and PRs").
+- **Record leftovers**: items unfinished due to scheduling or scope go back into an issue or the roadmap, not memory.
+- **Reflux learnings**: when the same problem keeps appearing in review, write the conclusion back into this guide or the relevant contract document via a PR, not just into comments; one-off schedules and temporary fields do not enter long-term conventions.
+- **Cross-session handoff**: when a long task is interrupted, record — current goal, what is done, sources (reference issues/PRs/document paths, **do not duplicate content**; copies create a second source of truth that expires first), verification status, remaining risks, next steps. Temporary handoffs live locally or in comments, not in long-term repository documents.
+
+Methodology reference: [From AI writing code to AI workflows — six stages](https://czm15053.github.io/ai-workflow-six-stages/) (read 2026-11-29); Skill/Artifact/Gate and the scaling principle come from that article. The repository-specific mapping in this section (preflight, contract documents, four-part PRs, privacy red lines) follows this document.
+
 ## Code style
 
 - 2-space indent, UTF-8, LF, trailing newline at end of file; soft line-width limit of 100 characters (set by `.editorconfig` and `.prettierrc.json`)
@@ -108,3 +174,5 @@ For individual scripts: `npm run format` auto-formats, `npm run skill:schema` re
 - [ ] No real meeting content, personal information, credentials, or unauthorized data was committed
 - [ ] `dist/` and generated schemas were not hand-edited
 - [ ] PR title, four-part body, and issue references are complete
+- [ ] Key trade-offs were confirmed before work started (cross-module, contract, privacy, or release changes)
+- [ ] Dual-axis review completed: Standards and Spec axes reviewed separately, findings triaged, blockers cleared

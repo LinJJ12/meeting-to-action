@@ -11,6 +11,7 @@
 ## 必须遵守
 
 - **验证门禁**：提交前跑 `npm run preflight`（typecheck → lint → build → test → mcp:smoke → plugin:build → format:check）。CI 在 push 与 PR 上运行同一套七步（Node 22/24 矩阵），以 CI 通过为准；PR 的「验证」段同时贴本地结果。
+- **工作流**：跨模块、契约、隐私、发布类任务按 CONTRIBUTING.md「协作工作流（六阶段）」执行——关键取舍未确认不动手；Verify 双轴审查（Standards/Spec 分轴呈现、不合并不重排）、不得自证完成；单文件低风险小修可走直通路径。
 - **不手改生成物**：`dist/`、`skills/meeting-to-action/references/*.schema.json` 由脚本生成。改动 `MeetingAnalysisSchema` / `MinutesDocumentSchema` 后运行 `npm run skill:schema` 并随同一个 PR 提交；插件产物用 `npm run plugin:build`。
 - **隐私红线**：真实会议内容、个人信息、凭据一律不得写入仓库、示例、测试 fixture 或 issue/PR 正文。验证记录只贴汇总数字，不贴逐字稿片段。第三方数据集先查许可证。
 - **格式**：Prettier 强制（`npm run format`），2 空格、双引号、分号、LF、行宽 100；不要顺手重排无关代码。
