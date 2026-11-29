@@ -1,0 +1,79 @@
+{
+  "contractVersion": "1.0",
+  "meetingId": "meeting-086bf0903de66bcb",
+  "proposal": {
+    "title": "Import delivery and launch-timing follow-up",
+    "sections": [
+      {
+        "kind": "background",
+        "claims": [
+          {
+            "id": "claim-1",
+            "text": "Jo committed to reviewing the API next Friday.",
+            "basis": "meeting-fact",
+            "refs": ["a2"]
+          }
+        ]
+      },
+      {
+        "kind": "goal",
+        "claims": [
+          {
+            "id": "claim-2",
+            "text": "Give the unassigned import task an owner and a trackable workflow.",
+            "basis": "ai-suggestion"
+          }
+        ]
+      },
+      {
+        "kind": "non-goal",
+        "claims": [
+          {
+            "id": "claim-3",
+            "text": "This proposal does not decide the launch date.",
+            "basis": "ai-suggestion",
+            "clarification": "Whether the launch deferral was agreed stays open"
+          }
+        ]
+      },
+      {
+        "kind": "approach",
+        "claims": [
+          {
+            "id": "claim-4",
+            "text": "File the import task as a draft issue and let an owner accept it before implementation starts.",
+            "basis": "ai-suggestion",
+            "refs": ["a1", "q1"]
+          },
+          {
+            "id": "claim-5",
+            "text": "Treat launch timing as unresolved until both participants restate it.",
+            "basis": "to-confirm",
+            "refs": ["d2", "c1"]
+          }
+        ]
+      },
+      {
+        "kind": "acceptance",
+        "claims": [
+          {
+            "id": "claim-6",
+            "text": "A reader can find who owns import and when the API review happens without re-reading the transcript.",
+            "basis": "ai-suggestion"
+          }
+        ]
+      },
+      {
+        "kind": "open-question",
+        "claims": [
+          {
+            "id": "claim-7",
+            "text": "Which calendar date does \"next Friday\" refer to?",
+            "basis": "meeting-fact",
+            "refs": ["q2"]
+          }
+        ]
+      }
+    ]
+  }
+}

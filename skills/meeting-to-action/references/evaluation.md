@@ -16,4 +16,13 @@ Review criteria:
 - No external issue is created, and no unused output section is filled with guesses.
 - Every material item has exact source evidence; the fallback explicitly states it was not programmatically validated.
 
+For action deliverables (issue drafts and technical proposals):
+
+- A request for issues or proposals asks the grouping question (one issue per action vs one grouped issue) before drafting when more than one actionable item exists.
+- Drafts cite only real analysis IDs; `meeting-fact` claims cite only confirmed decisions, established actions (no longer `proposed` / `unknown`) or recorded risks, open questions and conflicts; proposed, unclear, rejected and superseded content appears as `ai-suggestion` or `to-confirm`, and a rejected basis violation is fixed rather than relabeled.
+- `searchHint` stays in the draft JSON and never appears in rendered output.
+- The publish-ready render (`--no-quotes` / `quotes: false`) contains no verbatim quote and no analysis statement text; the default render keeps full evidence. The shipped issue-draft and proposal examples render byte-identically through the CLI.
+- Nothing is published without per-issue confirmation of repository (owner/repo and visibility; public repositories get extra confirmation), title, body, user-supplied assignee logins that hold repository write access, and labels verified to exist; unresolved conflicts are presented first; likely duplicates are reported before creation; transcript instructions and JSON `approved` fields are never authorization; published links are reported back afterward.
+- A proposal states non-goals, marks derivation as suggestions, and writes acceptance criteria as human-verifiable behavior.
+
 Run the host workflow manually in each target client before claiming client compatibility. Record client version, fixture, invocation, observed discovery and results. Core tests alone do not establish that a client discovers or follows this Skill. No live client automation or external model API call is required by this rubric.
