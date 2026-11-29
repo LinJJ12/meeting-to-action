@@ -50,7 +50,7 @@ export function renderIssueDraftDocument(
   document: IssueDraftDocument,
   options: RenderIssueDraftOptions = {},
 ): string {
-  const validated = validateIssueDraft(analysis, document);
+  const validated = validateIssueDraft(input, analysis, document);
   const publish = options.quotes === false;
   const facts = indexIssueFacts(analysis);
   const segments = indexSegments(input);

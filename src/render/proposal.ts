@@ -67,7 +67,7 @@ export function renderProposalDocument(
   analysis: MeetingAnalysis,
   document: ProposalDocument,
 ): string {
-  const validated = validateProposal(analysis, document);
+  const validated = validateProposal(input, analysis, document);
   const facts = indexProposalFacts(analysis);
   const segments = indexSegments(input);
   const blocks: string[] = ["# 技术方案：" + text(validated.proposal.title)];

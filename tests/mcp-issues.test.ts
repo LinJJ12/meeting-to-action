@@ -127,6 +127,7 @@ describe("render_report issue-draft wiring", () => {
       "ISSUES_MEETING_MISMATCH",
       "ISSUES_REF_UNKNOWN",
       "ISSUES_BASIS_MISMATCH",
+      "ISSUES_VERBATIM_REUSE",
     ])
       expect(toolErrorCodes).toContain(code);
   });

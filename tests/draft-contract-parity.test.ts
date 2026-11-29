@@ -2,7 +2,7 @@ import { it, expect } from "vitest";
 import { validateIssueDraft } from "../src/core/issue-draft.js";
 import { validateProposal } from "../src/core/proposal.js";
 import { MeetingAnalysisSchema } from "../src/domain/schema.js";
-import { analysisFixture } from "./support/minutes-fixtures.js";
+import { analysisFixture, inputFixture } from "./support/minutes-fixtures.js";
 import { mutatedIssueDraft } from "./support/issue-fixtures.js";
 import { mutatedProposal } from "./support/proposal-fixtures.js";
 
@@ -101,7 +101,7 @@ for (const testCase of cases)
     const ref = testCase.id;
     const issueError = (() => {
       try {
-        validateIssueDraft(target, issueCiting(ref));
+        validateIssueDraft(inputFixture(), target, issueCiting(ref));
         return undefined;
       } catch (error) {
         return error as Error;
@@ -109,7 +109,7 @@ for (const testCase of cases)
     })();
     const proposalError = (() => {
       try {
-        validateProposal(target, proposalCiting(ref));
+        validateProposal(inputFixture(), target, proposalCiting(ref));
         return undefined;
       } catch (error) {
         return error as Error;
@@ -125,6 +125,10 @@ for (const testCase of cases)
   });
 
 it("parity: unknown refs are rejected on both sides with their own code family", () => {
-  expect(() => validateIssueDraft(analysis, issueCiting("ghost"))).toThrow(/ISSUES_REF_UNKNOWN/);
-  expect(() => validateProposal(analysis, proposalCiting("ghost"))).toThrow(/PROPOSAL_REF_UNKNOWN/);
+  expect(() => validateIssueDraft(inputFixture(), analysis, issueCiting("ghost"))).toThrow(
+    /ISSUES_REF_UNKNOWN/,
+  );
+  expect(() => validateProposal(inputFixture(), analysis, proposalCiting("ghost"))).toThrow(
+    /PROPOSAL_REF_UNKNOWN/,
+  );
 });
