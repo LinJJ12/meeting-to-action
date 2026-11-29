@@ -1,14 +1,17 @@
 import { config as loadEnvConfig } from "dotenv";
 import { validateAnalysis } from "./core/analysis.js";
 import { validateMinutes } from "./core/minutes.js";
+import { validateIssueDraft } from "./core/issue-draft.js";
 import { MeetingInputSchema } from "./domain/schema.js";
 import type { MinutesDocument } from "./domain/minutes.js";
+import type { IssueDraftDocument } from "./domain/issue-draft.js";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { normalizeTranscript } from "./core/normalize.js";
 import { analyzeMeeting } from "./core/analyze.js";
 import { renderMarkdown } from "./render/markdown.js";
+import { renderIssueDraftDocument } from "./render/issue-draft.js";
 import {
   isReadingMode,
   renderMinutesDocument,
@@ -33,11 +36,13 @@ const USAGE = [
   "  npm run dev -- --version",
   "  npm run dev -- inspect <transcript.txt|transcript.md> [--out normalized.json]",
   "  npm run dev -- analyze <transcript.txt|transcript.md> [--env <path>] [--out report.md]",
-  "  npm run dev -- report <normalized.json> --analysis <analysis.json> [--minutes <minutes.json>] [--mode minutes|actions|evidence] [--no-appendix] [--out report.md]",
+  "  npm run dev -- report <normalized.json> --analysis <analysis.json> [--minutes <minutes.json>] [--issues <issues.json>] [--mode minutes|actions|evidence|issues] [--no-appendix] [--no-quotes] [--out report.md]",
   "",
   "Report modes:",
-  "  with --minutes, the default mode is minutes; without it, the evidence report is rendered.",
+  "  with --minutes, the default mode is minutes; with --issues, it is issues; without either,",
+  "  the evidence report is rendered. --minutes and --issues are mutually exclusive: one draft per render.",
   "  --no-appendix omits the trace appendix from minutes output (the appendix is on by default).",
+  "  --no-quotes renders issue evidence as file/line locators only, without verbatim quotes.",
   "",
   "Environment for analyze:",
   "  --env <path>  load environment variables from an explicit file (default: none).",
@@ -80,9 +85,11 @@ if (!command || !input || !["inspect", "analyze", "report"].includes(command)) u
 let outputPath: string | undefined;
 let analysisPath: string | undefined;
 let minutesPath: string | undefined;
+let issuesPath: string | undefined;
 let modeOption: ReadingMode | undefined;
 let envPath: string | undefined;
 let appendix = true;
+let noQuotes = false;
 const seen = new Set<string>();
 for (let index = 0; index < args.length; index++) {
   const key = args[index]!;
@@ -93,12 +100,18 @@ for (let index = 0; index < args.length; index++) {
     appendix = false;
     continue;
   }
+  if (key === "--no-quotes") {
+    if (command !== "report") usage();
+    noQuotes = true;
+    continue;
+  }
   const value = args[index + 1];
   if (!value || value.startsWith("--")) usage();
   index++;
   if (key === "--out") outputPath = value;
   else if (command === "report" && key === "--analysis") analysisPath = value;
   else if (command === "report" && key === "--minutes") minutesPath = value;
+  else if (command === "report" && key === "--issues") issuesPath = value;
   else if (command === "report" && key === "--mode") {
     if (!isReadingMode(value)) invalidMode(value);
     modeOption = value;
@@ -106,6 +119,8 @@ for (let index = 0; index < args.length; index++) {
   else usage();
 }
 if (command === "report" && !analysisPath) usage();
+// 一次渲染一个交付物：--minutes 与 --issues 同时给出属于结构性用法错误（决议版 §6）。
+if (command === "report" && minutesPath !== undefined && issuesPath !== undefined) usage();
 // --out 是用户显式传入的输出路径，但 UNC/设备命名空间/ADS 形态可能触发 SMB 出站
 // 认证或设备访问（如误抄了不可信文档里的命令）：按形态在触碰文件系统前拒绝。
 // 正常的本地相对/绝对路径不受影响。
@@ -136,7 +151,7 @@ if (envPath !== undefined) {
  * stat 与读取之间文件可能变化，按实际读到的 Buffer 字节数复核一次。
  * 读取/解析失败统一为 INPUT_JSON_INVALID，只说明是哪个角色，不回显宿主路径或字段值。
  */
-type JsonInputRole = "input" | "analysis" | "minutes";
+type JsonInputRole = "input" | "analysis" | "minutes" | "issues";
 async function readJsonWithinLimit(
   path: string,
   maxBytes: number,
@@ -171,6 +186,10 @@ async function readJsonWithinLimit(
 async function readMinutesJson(path: string): Promise<unknown> {
   return readJsonWithinLimit(path, MAX_CONTENT_BYTES, "minutes", "minutes");
 }
+/** `--issues` 是可选交付物草稿：与 minutes 同口径按 2 MiB 读取。 */
+async function readIssuesJson(path: string): Promise<unknown> {
+  return readJsonWithinLimit(path, MAX_CONTENT_BYTES, "issues", "issues");
+}
 function assertTranscriptSize(bytes: number, path: string): void {
   if (bytes > MAX_CONTENT_BYTES)
     throw new Error(
@@ -204,7 +223,10 @@ async function writeOutput(path: string, content: string): Promise<void> {
 try {
   const absoluteInput = resolve(input);
   if (command === "report") {
-    const mode = resolveReadingMode(modeOption, minutesPath !== undefined);
+    const mode = resolveReadingMode(modeOption, {
+      minutes: minutesPath !== undefined,
+      issues: issuesPath !== undefined,
+    });
     const meeting = MeetingInputSchema.parse(
       await readJsonWithinLimit(absoluteInput, MAX_CONTENT_BYTES, "meeting input"),
     );
@@ -217,10 +239,17 @@ try {
     let minutes: MinutesDocument | undefined;
     if (minutesPath !== undefined)
       minutes = validateMinutes(meeting, analysis, await readMinutesJson(resolve(minutesPath)));
+    let issues: IssueDraftDocument | undefined;
+    if (issuesPath !== undefined)
+      issues = validateIssueDraft(analysis, await readIssuesJson(resolve(issuesPath)));
     const report =
-      minutes === undefined
-        ? renderMarkdown(analysis)
-        : renderMinutesDocument(meeting, analysis, minutes, { mode, appendix });
+      mode === "issues"
+        ? renderIssueDraftDocument(meeting, analysis, issues!, {
+            ...(noQuotes ? { quotes: false } : {}),
+          })
+        : minutes === undefined
+          ? renderMarkdown(analysis)
+          : renderMinutesDocument(meeting, analysis, minutes, { mode, appendix });
     if (outputPath) {
       await writeOutput(resolve(outputPath), report);
       console.log("Wrote " + resolve(outputPath));
