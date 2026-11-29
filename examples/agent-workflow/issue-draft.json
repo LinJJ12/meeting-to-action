@@ -1,0 +1,36 @@
+{
+  "contractVersion": "1.0",
+  "meetingId": "meeting-086bf0903de66bcb",
+  "issues": [
+    {
+      "id": "issue-1",
+      "title": "Review the API",
+      "basis": "meeting-fact",
+      "refs": ["a2"],
+      "description": "Jo committed to reviewing the API; capture that commitment as a trackable task.",
+      "background": "The commitment was made and accepted in the meeting; the transcript records it verbatim.",
+      "expectedOutcome": "The API review is completed and its findings are recorded and shared.",
+      "acceptanceCriteria": ["Review findings are written down and shared with the team"],
+      "labels": ["review"],
+      "searchHint": "API review"
+    },
+    {
+      "id": "issue-2",
+      "title": "Implement the import feature",
+      "basis": "ai-suggestion",
+      "refs": ["a1", "q1"],
+      "description": "Filing a draft issue so the unassigned import task becomes trackable and claimable.",
+      "background": "The meeting identified the task but nobody accepted it; mentioning Mia is not acceptance.",
+      "expectedOutcome": "An owner accepts the import task and the implementation lands."
+    },
+    {
+      "id": "issue-3",
+      "title": "Confirm the launch timing decision",
+      "basis": "to-confirm",
+      "refs": ["c1", "d2"],
+      "description": "Launch timing is disputed between participants; whether work proceeds this week needs a restated decision.",
+      "background": "Pat says launch was deferred; Lee disputes it and keeps launch this week.",
+      "expectedOutcome": "A launch date that both participants acknowledge as decided."
+    }
+  ]
+}
