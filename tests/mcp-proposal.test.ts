@@ -41,6 +41,15 @@ describe("render_report proposal wiring", () => {
     );
   });
 
+  it("rejects verbatim reuse through render_report with the stable code", () => {
+    const bad = mutatedProposal((draft) => {
+      draft.proposal.sections[0].claims[0].text = "灰度名单我来整理，周五之前给到。所以要跟进。";
+    });
+    expect(errorCode(renderReport({ proposal: JSON.stringify(bad) }))).toBe(
+      "PROPOSAL_VERBATIM_REUSE",
+    );
+  });
+
   it("rejects mode proposal without a draft with PROPOSAL_MISSING", () => {
     expect(errorCode(renderReport({ mode: "proposal" }))).toBe("PROPOSAL_MISSING");
   });

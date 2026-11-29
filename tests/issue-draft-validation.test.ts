@@ -1,6 +1,10 @@
 import { it, expect } from "vitest";
 import { validateIssueDraft, IssueDraftContractError } from "../src/core/issue-draft.js";
-import { MeetingAnalysisSchema, type MeetingAnalysis } from "../src/domain/schema.js";
+import {
+  MeetingInputSchema,
+  MeetingAnalysisSchema,
+  type MeetingAnalysis,
+} from "../src/domain/schema.js";
 import { analysisFixture, inputFixture } from "./support/minutes-fixtures.js";
 import { issueDraftFixture, mutatedIssueDraft } from "./support/issue-fixtures.js";
 
@@ -142,6 +146,87 @@ it("rejects host prose that verbatim-reuses transcript sentences", () => {
     expect((error as Error).message).toContain("issues[2].background");
     // 隐私红线：错误消息不得回显命中的逐字稿文本。
     expect((error as Error).message).not.toContain("发布窗口定在下周三");
+  }
+});
+
+it("pins the 6-token threshold boundary (exactly 6 hits, 5 exempt)", () => {
+  // NGRAM_SIZE 回归钉：恰 6 token 的段照抄命中，5 token 段照抄豁免——
+  // 阈值改成 3 或 7 时此用例变红。
+  const input = MeetingInputSchema.parse({
+    schemaVersion: "1.0",
+    meeting: { id: "meeting-star", title: "阈值边界" },
+    sources: [{ id: "s1", kind: "transcript", format: "txt" }],
+    segments: [
+      {
+        id: "six",
+        sourceId: "s1",
+        text: "deploy the api proxy now today",
+        lineStart: 1,
+        lineEnd: 1,
+      },
+      { id: "five", sourceId: "s1", text: "review the api next friday", lineStart: 2, lineEnd: 2 },
+    ],
+  });
+  const six = mutatedIssueDraft((draft) => {
+    draft.issues[0].description = "Plan: deploy the api proxy now today.";
+  });
+  expect(() => validateIssueDraft(input, analysisFixture(), six)).toThrow(/ISSUES_VERBATIM_REUSE/);
+  const five = mutatedIssueDraft((draft) => {
+    draft.issues[0].description = "Plan: review the api next friday.";
+  });
+  expect(validateIssueDraft(input, analysisFixture(), five).issues).toHaveLength(4);
+});
+
+it("rejects verbatim English transcript sentences (case-folded Latin path)", () => {
+  // examples 逐字稿是英文：大小写折叠分支必须在拒绝路径被行使，否则英文
+  // 逐字稿的泄漏检测会静默失效而 CI 照绿。
+  const input = MeetingInputSchema.parse({
+    schemaVersion: "1.0",
+    meeting: { id: "meeting-star", title: "Latin path" },
+    sources: [{ id: "s1", kind: "transcript", format: "txt" }],
+    segments: [
+      {
+        id: "en",
+        sourceId: "s1",
+        text: "The Team Will Review The API Design Next Week Together",
+        lineStart: 1,
+        lineEnd: 1,
+      },
+    ],
+  });
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[0].background =
+      "Recorded: The team will review the API design next week together.";
+  });
+  try {
+    validateIssueDraft(input, analysisFixture(), draft);
+    throw new Error("expected ISSUES_VERBATIM_REUSE");
+  } catch (error) {
+    expect((error as Error).message).toContain("ISSUES_VERBATIM_REUSE");
+    expect((error as Error).message).not.toContain("The team will review");
+  }
+});
+
+it("exempts searchHint and labels from the fingerprint scan", () => {
+  // searchHint 按决议 ③ 本就是查重查询词（可含原文用词），labels 是元数据：
+  // 两者均不入指纹扫描——字段清单被误改时此用例变红。
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[0].searchHint = "发布窗口定在下周三。";
+    draft.issues[0].labels = ["发布窗口定在下周三。"];
+  });
+  expect(validateIssueDraft(inputFixture(), analysisFixture(), draft).issues).toHaveLength(4);
+});
+
+it("lists every hit field path in the rejection message", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[0].title = "发布窗口定在下周三。";
+    draft.issues[0].description = "会议记录：发布窗口定在下周三。";
+  });
+  try {
+    validateIssueDraft(inputFixture(), analysisFixture(), draft);
+    throw new Error("expected multi-field hits");
+  } catch (error) {
+    expect((error as Error).message).toContain("issues[0].title、issues[0].description");
   }
 });
 

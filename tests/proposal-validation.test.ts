@@ -142,6 +142,39 @@ it("rejects claim text that verbatim-reuses transcript sentences", () => {
   }
 });
 
+it("scans proposal title, clarification and alternativesRejected fields", () => {
+  // 三个字段的扫描路径逐个钉住（删掉任一数组展开此用例变红）。
+  const titled = mutatedProposal((draft) => {
+    draft.proposal.title = "方案：发布窗口定在下周三。";
+  });
+  try {
+    validateProposal(inputFixture(), analysisFixture(), titled);
+    throw new Error("expected title hit");
+  } catch (error) {
+    expect((error as Error).message).toContain("proposal.title");
+  }
+  const clarified = mutatedProposal((draft) => {
+    draft.proposal.sections[1].claims[0].clarification = "灰度名单我来整理，周五之前给到。";
+  });
+  try {
+    validateProposal(inputFixture(), analysisFixture(), clarified);
+    throw new Error("expected clarification hit");
+  } catch (error) {
+    expect((error as Error).message).toContain("proposal.sections[1].claims[0].clarification");
+  }
+  const rejected = mutatedProposal((draft) => {
+    draft.proposal.sections[3].claims[0].alternativesRejected = "灰度名单我来整理，周五之前给到。";
+  });
+  try {
+    validateProposal(inputFixture(), analysisFixture(), rejected);
+    throw new Error("expected alternativesRejected hit");
+  } catch (error) {
+    expect((error as Error).message).toContain(
+      "proposal.sections[3].claims[0].alternativesRejected",
+    );
+  }
+});
+
 it("rejects meeting-fact claims without refs or citing non-established entries", () => {
   const noRefs = mutatedProposal((draft) => {
     delete draft.proposal.sections[0].claims[0].refs;
