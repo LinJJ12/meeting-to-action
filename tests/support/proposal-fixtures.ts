@@ -58,7 +58,7 @@ export const proposalFixture = (): ProposalDocument =>
               id: "claim-6",
               text: "灰度比例待监控补齐后确认。",
               basis: "to-confirm",
-              refs: ["q1"],
+              refs: ["q1", "a3"],
             },
           ],
         },

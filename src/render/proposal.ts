@@ -54,8 +54,10 @@ const BASIS_LABELS = {
   "to-confirm": "待确认",
 } as const;
 const QUOTE_LIMIT = 200;
+// 脚注措辞必须精确：正文中的 meeting-fact claim 是事实断言（其真实性由附录的
+// analysis 条目保证），只有标注「AI 建议」「待确认」的内容不构成事实断言。
 const DISCLAIMER =
-  "本文件为草稿，未经发布确认；方案推导为 AI 建议，非事实断言；事实与证据以溯源附录中的 analysis 条目为准。";
+  "本文件为草稿，未经发布确认；事实与证据以溯源附录中的 analysis 条目为准；标注「AI 建议」「待确认」的内容不构成事实断言。";
 
 /**
  * Render a validated proposal document. proposal 是本地文档：不做 quotes 裁剪，
@@ -74,7 +76,7 @@ export function renderProposalDocument(
   const conflicts = renderConflictWarning(analysis);
   if (conflicts !== undefined) blocks.push(conflicts);
   blocks.push(renderSections(validated));
-  blocks.push(renderTraceAppendix(validated, facts, segments));
+  blocks.push(renderTraceAppendix(analysis, validated, facts, segments));
   blocks.push(DISCLAIMER);
   return blocks.join("\n\n") + "\n";
 }
@@ -126,6 +128,7 @@ function renderClaim(claim: ProposalClaim): string[] {
 }
 
 function renderTraceAppendix(
+  analysis: MeetingAnalysis,
   document: ProposalDocument,
   facts: ProposalFactIndex,
   segments: Map<string, SegmentMeta>,
@@ -172,10 +175,22 @@ function renderTraceAppendix(
           locator(fact.evidence[0], segments),
       ),
   );
+  // 议题没有 id、不可被引用，但与 minutes 附录同原则：全部议题证据保留在附录，
+  // 不静默丢弃任何分析产物的出处。
+  const topics = analysis.topics.map(
+    (topic) =>
+      "- " +
+      text(topic.title) +
+      "：" +
+      text(topic.summary) +
+      " — 证据：" +
+      locator(topic.evidence[0], segments),
+  );
   return [
     "## 溯源附录",
     "### 条目证据",
     claimLines.length ? claimLines.join("\n") : "- 无 claim。",
+    ...(topics.length ? ["### 议题证据", topics.join("\n")] : []),
     ...(remaining.length ? ["### 未在正文引用的分析条目", remaining.join("\n")] : []),
   ].join("\n\n");
 }

@@ -43,14 +43,18 @@ it("renders a trace appendix with resolved facts and lists uncited entries", () 
   expect(output).toContain("“发布窗口定在下周三。”");
   // proposal 是本地文档：始终携带完整引文（无 quotes 开关）。
   expect(output).toContain("“灰度名单我来整理，周五之前给到。”");
-  // a3 未被任何 claim 引用 → 单列在未引用条目。
+  // a2 未被任何 claim 引用 → 单列在未引用条目（a3 已被 claim-6 引用）。
   expect(output).toContain("### 未在正文引用的分析条目");
-  expect(output).toContain("a3（行动项）：确认灰度比例");
+  expect(output).toContain("a2（行动项）：补充支付回调监控");
+  // 议题证据与 minutes 附录同原则：全部议题保留出处，不静默丢弃。
+  expect(output).toContain("### 议题证据");
+  expect(output).toContain("登录改造：回归完成，准备灰度 — 证据：");
   // 无引用的建议 claim 显式声明，不伪造证据。
   expect(output).toContain(
     "**claim-3**（AI 建议）：让支付回调失败率有看板可见并在异常时告警。 — 无引用",
   );
-  expect(output.trimEnd().endsWith("事实与证据以溯源附录中的 analysis 条目为准。")).toBe(true);
+  // 脚注精确区分：事实以附录条目为准，建议/待确认不构成事实断言。
+  expect(output.trimEnd().endsWith("标注「AI 建议」「待确认」的内容不构成事实断言。")).toBe(true);
 });
 
 it("escapes model-authored text", () => {
