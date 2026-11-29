@@ -9,25 +9,39 @@ import type { MeetingInput } from "../domain/schema.js";
  * （市面为 Bedrock/Azure 式 grounding judge），不在确定性 Core 的能力
  * 边界内，由 SKILL 自检步与人工评审把关。
  *
- * 阈值论证（N = 6 个 token）：token 为拉丁/数字词或单个 CJK 字符——
+ * 阈值论证（N = 6 个 token）：token 为拉丁/数字词或单个表意字符——
  * 「next Friday」（2 token）、「review the API」（3 token）等合法短语放行；
  * 「发布窗口定在下周三」（9 token，泄漏探针实例）与整句照抄命中。
  * 不足 6 个 token 的短逐字稿段不产生指纹，天然豁免。
+ *
+ * 已知边界（诚实披露，契约文档规则 6 同步声明）：
+ * 1. 指纹按单 segment 文本构建——跨 segment 拼接的复用不可见（两段各不足
+ *    6 token 时整句照抄不命中）；
+ * 2. 表意字符覆盖 CJK 统一表意字/扩展 A/假名/谚文；扩展 B+（增补平面）与
+ *    全角变体不产 token，这类文字的复用对守卫不可见；
+ * 3. 邻近词改写可部分逃逸（n-gram 的固有粒度）：宿主把长句每 6 个 token
+ *    至少改写一处即可绕过——这正是期望的编辑行为，非缺陷。
  */
 
 const NGRAM_SIZE = 6;
 
 /** token = 拉丁字母/数字连续段（小写化）或单个 CJK 字符；其余按分隔处理。 */
 function tokenize(text: string): string[] {
+  // NFC 归一：é 的 NFC（U+00E9）与 NFD（e + U+0301）两种形态必须产生同一指纹。
+  const normalized = text.normalize("NFC").toLowerCase();
   const tokens: string[] = [];
   let current = "";
-  for (const char of text) {
+  for (const char of normalized) {
     const code = char.codePointAt(0)!;
     const isLatin =
       (code >= 0x30 && code <= 0x39) ||
       (code >= 0x61 && code <= 0x7a) ||
       (code >= 0x41 && code <= 0x5a);
-    const isCjk = (code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf);
+    const isCjk =
+      (code >= 0x4e00 && code <= 0x9fff) ||
+      (code >= 0x3400 && code <= 0x4dbf) ||
+      (code >= 0x3040 && code <= 0x30ff) ||
+      (code >= 0xac00 && code <= 0xd7af);
     if (isLatin) {
       current += char.toLowerCase();
     } else {
@@ -67,7 +81,12 @@ export function findVerbatimReuse(
 ): string[] {
   const hits: string[] = [];
   for (const entry of texts) {
-    const reused = ngrams(tokenize(entry.text)).some((gram) => fingerprint.has(gram));
+    const tokens = tokenize(entry.text);
+    let reused = false;
+    // 逐 gram 短路：命中即停，不为超大字段物化整个 gram 数组。
+    for (let index = 0; !reused && index + NGRAM_SIZE <= tokens.length; index++) {
+      reused = fingerprint.has(tokens.slice(index, index + NGRAM_SIZE).join("\u0000"));
+    }
     if (reused) hits.push(entry.path);
   }
   return hits;

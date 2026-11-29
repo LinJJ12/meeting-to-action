@@ -165,6 +165,19 @@ describe("report CLI issue-draft wiring", () => {
     expect(result.stderr).toContain("MINUTES_MISSING");
   });
 
+  it("rejects verbatim reuse through the CLI with exit 1", () => {
+    const bad = writeDraftFile(
+      "issues-verbatim.json",
+      mutatedIssueDraft((draft) => {
+        draft.issues[2].background = "会议记录：发布窗口定在下周三。";
+      }),
+    );
+    const result = run("report", inputPath, "--analysis", analysisPath, "--issues", bad);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("ISSUES_VERBATIM_REUSE");
+    expect(result.stderr).toContain("issues[2].background");
+  });
+
   it("reports unreadable or unparseable drafts as INPUT_JSON_INVALID", () => {
     const missing = run(
       "report",
