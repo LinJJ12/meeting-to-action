@@ -73,6 +73,10 @@ export function validateIssueDraft(analysis: MeetingAnalysis, draft: unknown): I
     if (issueIds.has(issue.id))
       throw new IssueDraftContractError("ISSUES_SCHEMA_INVALID", "issues[].id 必须在全文档内唯一");
     issueIds.add(issue.id);
+    // refs 是 issue 的锚点集合：重复引用只会让关联条目与原文依据渲染两遍，
+    // 属于宿主起草缺陷而非有效语义，按结构违规拒绝。
+    if (new Set(issue.refs).size !== issue.refs.length)
+      throw new IssueDraftContractError("ISSUES_SCHEMA_INVALID", "issues[].refs 不能有重复引用");
     for (const ref of issue.refs) {
       const entries = facts.get(ref);
       if (!entries)

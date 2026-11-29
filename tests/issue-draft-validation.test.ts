@@ -55,6 +55,14 @@ it("rejects a draft that refers to another meeting", () => {
   }
 });
 
+it("rejects duplicate refs within one issue with the schema code", () => {
+  const draft = mutatedIssueDraft((draft) => {
+    draft.issues[0].refs = ["a1", "a1"];
+  });
+  expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/ISSUES_SCHEMA_INVALID/);
+  expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/refs 不能有重复引用/);
+});
+
 it("rejects duplicate issue ids with the schema code", () => {
   const draft = mutatedIssueDraft((draft) => {
     draft.issues[1].id = draft.issues[0].id;

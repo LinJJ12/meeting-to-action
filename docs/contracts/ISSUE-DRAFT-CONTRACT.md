@@ -17,7 +17,7 @@
 | `issues[].id` | string | 是 | 全文档唯一，供评审定位 |
 | `issues[].title` | string | 是 | issue 标题（编辑性文案） |
 | `issues[].basis` | 枚举 | 是 | 事实/建议边界标注，见下节 |
-| `issues[].refs` | string[] | 是 | ≥1 条，必须命中 analysis 五类条目的 `id` |
+| `issues[].refs` | string[] | 是 | ≥1 条，必须命中 analysis 五类条目的 `id`，且不得重复 |
 | `issues[].description` | string | 是 | 问题描述 |
 | `issues[].background` | string | 是 | 背景 |
 | `issues[].expectedOutcome` | string | 是 | 预期结果 |
@@ -43,7 +43,7 @@
 2. `contractVersion` 必须受支持（当前为 `1.0`）→ `ISSUES_CONTRACT_UNSUPPORTED`（优先于结构检查）
 3. 所有 `refs` 必须命中 analysis 五类事实条目的 `id` → `ISSUES_REF_UNKNOWN`
 4. `basis === "meeting-fact"` 的每个引用都必须指向已确立条目（见上表）→ `ISSUES_BASIS_MISMATCH`
-5. 结构必须严格符合 Zod 契约（未知字段拒绝、`issues`/`refs` 非空、字面量版本等）；`issues[].id` 必须全文档唯一 → `ISSUES_SCHEMA_INVALID`
+5. 结构必须严格符合 Zod 契约（未知字段拒绝、`issues`/`refs` 非空、字面量版本等）；`issues[].id` 必须全文档唯一，`issues[].refs` 不得重复引用 → `ISSUES_SCHEMA_INVALID`
 
 ## 错误码
 
@@ -59,7 +59,7 @@
 
 ## 渲染与接线
 
-渲染器输出一份可审阅的 Issue 草稿文档：文档头（会议 ID/日期）、未解决分歧警告段（软门禁，决议 ⑤）、逐条 issue（标题、basis 标注、问题描述/背景/预期结果、建议验收标准、建议标签、关联会议条目、原文依据）。**一次渲染至多一个交付物**：`--minutes` 与 `--issues` 互斥。
+渲染器输出一份可审阅的 Issue 草稿文档：文档头（会议 ID/日期）、未解决分歧警告段（软门禁，决议 ⑤）、逐条 issue（标题、会议来源行、basis 标注、问题描述/背景/预期结果、建议验收标准、建议标签、关联会议条目、原文依据）与草稿脚注（未经发布确认，事实以 analysis 条目为准）。**每个 issue 段落自带会议来源，从段落拼出的发布正文自包含**（对标 Followthrough 的 "From meeting:" 与 Groupthink 的会议回链）。**一次渲染至多一个交付物**：`--minutes` 与 `--issues` 互斥。
 
 CLI：
 

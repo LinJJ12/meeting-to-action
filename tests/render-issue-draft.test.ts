@@ -12,6 +12,16 @@ it("renders the deterministic issue document with facts resolved from analysis",
   expect(output).toContain("# Issue 草稿：星河手账周会");
   expect(output).toContain("会议 ID：meeting-star ｜ 会议日期：2026-11-24");
   expect(output).toContain("## [issue-1] 补充支付回调监控");
+  // 每个 issue 段落自带会议来源（发布正文自包含）；日期缺失显式标注不编造。
+  expect(output).toContain("来源会议：星河手账周会（2026-11-24）");
+  const undatedInput = {
+    ...input,
+    meeting: { ...input.meeting, date: undefined },
+  } as typeof input;
+  expect(renderIssueDraftDocument(undatedInput, analysis, draft)).toContain(
+    "来源会议：星河手账周会（日期未提供）",
+  );
+  expect(output.trimEnd().endsWith("事实与证据以各 issue 关联的 analysis 条目为准。")).toBe(true);
   expect(output).toContain("`a1`（行动项 · 进行中）：整理灰度名单 — 负责人：苏禾 ｜ 期限：周五");
   expect(output).toContain("`d1`（决定 · 已确认决定）：发布窗口定在下周三。");
   // 事实缺什么就显示什么缺失，不编造：a3 有负责人、无期限。

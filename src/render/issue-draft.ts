@@ -58,14 +58,33 @@ export function renderIssueDraftDocument(
   const conflicts = renderConflictWarning(analysis);
   if (conflicts !== undefined) blocks.push(conflicts);
   for (const issue of validated.issues)
-    blocks.push(renderIssue(issue, facts, segments, includeQuote));
+    blocks.push(renderIssue(issue, renderSourceLine(input), facts, segments, includeQuote));
+  blocks.push(DISCLAIMER);
   return blocks.join("\n\n") + "\n";
 }
+
+/**
+ * 与 minutes 渲染器的 DISCLAIMER 同位的诚实脚注：草稿未经发布确认，正文为编辑性
+ * 整理，事实以 analysis 条目为准。
+ */
+const DISCLAIMER =
+  "本文件为草稿，未经发布确认；标题与正文为编辑性整理，非事实断言；事实与证据以各 issue 关联的 analysis 条目为准。";
 
 function renderMetaLine(input: MeetingInput): string {
   const parts = ["会议 ID：" + text(input.meeting.id)];
   if (input.meeting.date !== undefined) parts.push("会议日期：" + text(input.meeting.date));
   return parts.join(" ｜ ");
+}
+
+/** 每个 issue 段落的自包含会议来源行；日期缺失显式标注，不编造。 */
+function renderSourceLine(input: MeetingInput): string {
+  return (
+    "来源会议：" +
+    text(input.meeting.title) +
+    "（" +
+    (input.meeting.date === undefined ? "日期未提供" : text(input.meeting.date)) +
+    "）"
+  );
 }
 
 /**
@@ -82,11 +101,13 @@ function renderConflictWarning(analysis: MeetingAnalysis): string | undefined {
 
 function renderIssue(
   issue: IssueDraft,
+  sourceLine: string,
   facts: IssueFactIndex,
   segments: Map<string, SegmentMeta>,
   includeQuote: boolean,
 ): string {
   const lines: string[] = ["## [" + text(issue.id) + "] " + text(issue.title)];
+  lines.push(sourceLine);
   const badge = BASIS_BADGES[issue.basis];
   if (badge !== undefined) lines.push("> " + badge);
   lines.push(
