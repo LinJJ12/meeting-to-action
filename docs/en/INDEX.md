@@ -42,6 +42,7 @@ docs/en/
 |---|---|---|
 | [MINUTES-CONTRACT.md](../contracts/MINUTES-CONTRACT.md) | Chinese | The minutes-contract@1.0 display contract: reading mode, claim types, and validation rules; the authoritative definition is src/domain/minutes.ts |
 | [ISSUE-DRAFT-CONTRACT.md](../contracts/ISSUE-DRAFT-CONTRACT.md) | Chinese | The issue-draft@1.0 action contract: issue draft structure, basis semantics, and validation rules; the authoritative definition is src/domain/issue-draft.ts |
+| [PROPOSAL-CONTRACT.md](../contracts/PROPOSAL-CONTRACT.md) | Chinese | The proposal@1.0 action contract: technical proposal section structure, basis semantics, and validation rules; the authoritative definition is src/domain/proposal.ts |
 | [ARCHITECTURE.md](contracts/ARCHITECTURE.md) | English | Current module layout, data flow, and trust boundaries |
 | [DATA-SCHEMA.md](contracts/DATA-SCHEMA.md) | English | Contract documentation; the authoritative definition is src/domain/schema.ts |
 | [SECURITY.md](contracts/SECURITY.md) | English | Privacy, keys, untrusted content, and external-write principles |
@@ -101,7 +102,7 @@ docs/en/
 | `plugin/` | Plugin source manifests (plugin.json / mcp.json) | Artifacts under `dist/plugin-marketplace/` are not committed |
 | `examples/` | Publishable fictional data: sample-meeting.md + the complete agent-workflow flow samples | agent-workflow is a test dependency, not temporary output |
 | `docs/guides/` | Chinese main versions of installation and usage documents (PLUGIN-INSTALL / CLIENT-SETUP / MCP / CLI-ERRORS) | English variants live in same-named files under `docs/en/guides/` |
-| `docs/contracts/` | Chinese contract documents (MINUTES-CONTRACT, ISSUE-DRAFT-CONTRACT); English contract documents live in `docs/en/contracts/` | Contract changes sync DATA-SCHEMA / MINUTES-CONTRACT / ISSUE-DRAFT-CONTRACT / guides/MCP and their en variants |
+| `docs/contracts/` | Chinese contract documents (MINUTES-CONTRACT, ISSUE-DRAFT-CONTRACT, PROPOSAL-CONTRACT); English contract documents live in `docs/en/contracts/` | Contract changes sync DATA-SCHEMA / MINUTES-CONTRACT / ISSUE-DRAFT-CONTRACT / PROPOSAL-CONTRACT / guides/MCP and their en variants |
 | `docs/design/` | Chinese design materials (ROADMAP / MEETING-*); English design materials live in `docs/en/design/` | Distinguish current from planned; never present plans as existing features |
 | `docs/en/` | The English document library: bilingual variants (same-named as the root / docs main versions) + English-main technical documents | Main-version changes must be synced to the en variants |
 | `.github/workflows/ci.yml` | CI (Node 22/24 matrix; runs the same seven steps as `preflight`; local and CI results should agree) | Update it together with `npm run preflight` whenever the verification steps change |

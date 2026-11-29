@@ -61,6 +61,12 @@ it("rejects duplicate refs within one issue with the schema code", () => {
   });
   expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/ISSUES_SCHEMA_INVALID/);
   expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/refs 不能有重复引用/);
+  // 隐私红线回归（对齐 minutes-validation 的不回显探针）：消息不得携带被拒值。
+  try {
+    validateIssueDraft(analysisFixture(), draft);
+  } catch (error) {
+    expect((error as Error).message).not.toContain("a1");
+  }
 });
 
 it("rejects duplicate issue ids with the schema code", () => {
@@ -69,6 +75,42 @@ it("rejects duplicate issue ids with the schema code", () => {
   });
   expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/ISSUES_SCHEMA_INVALID/);
   expect(() => validateIssueDraft(analysisFixture(), draft)).toThrow(/issues\[\]\.id/);
+  try {
+    validateIssueDraft(analysisFixture(), draft);
+  } catch (error) {
+    expect((error as Error).message).not.toContain("issue-1");
+  }
+});
+
+it("rejects meeting-fact issues citing every non-established status", () => {
+  const base = JSON.parse(JSON.stringify(analysisFixture()));
+  const cases: Array<[string, string, string]> = [
+    ["decisions", "proposed", "decision status=proposed"],
+    ["decisions", "unclear", "decision status=unclear"],
+    ["decisions", "rejected", "decision status=rejected"],
+    ["decisions", "superseded", "decision status=superseded"],
+    ["actionItems", "proposed", "action status=proposed"],
+    ["actionItems", "unknown", "action status=unknown"],
+  ];
+  for (const [group, status, detail] of cases) {
+    const mutated = MeetingAnalysisSchema.parse({
+      ...base,
+      [group]: base[group].map((item: any) =>
+        item.id === (group === "decisions" ? "d1" : "a1") ? { ...item, status } : item,
+      ),
+    });
+    const draft = mutatedIssueDraft((draft) => {
+      draft.issues = [draft.issues[0]];
+      draft.issues[0].refs = [group === "decisions" ? "d1" : "a1"];
+    });
+    try {
+      validateIssueDraft(mutated, draft);
+      throw new Error("expected ISSUES_BASIS_MISMATCH for " + detail);
+    } catch (error) {
+      expect((error as Error).message).toContain("ISSUES_BASIS_MISMATCH");
+      expect((error as Error).message).toContain(detail);
+    }
+  }
 });
 
 it("rejects unknown refs with the ref code", () => {

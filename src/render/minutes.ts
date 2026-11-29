@@ -5,7 +5,7 @@ import { truncateText } from "../core/text.js";
 import { escapeMarkdownInline as text } from "./escape.js";
 import { renderMarkdown } from "./markdown.js";
 
-export type ReadingMode = "minutes" | "actions" | "evidence" | "issues";
+export type ReadingMode = "minutes" | "actions" | "evidence" | "issues" | "proposal";
 export interface RenderMinutesOptions {
   mode?: ReadingMode;
   appendix?: boolean;
@@ -22,26 +22,28 @@ interface AnalysisFact {
 type AnalysisFactIndex = Map<string, AnalysisFact[]>;
 
 const MINUTES_MODES: readonly string[] = ["minutes", "actions", "evidence"];
-const READING_MODES: readonly string[] = [...MINUTES_MODES, "issues"];
+const READING_MODES: readonly string[] = [...MINUTES_MODES, "issues", "proposal"];
 
 /** CLI 的 `--mode` 与 MCP 的 `mode` 共用同一份合法取值全集。 */
 export function isReadingMode(value: string): value is ReadingMode {
   return READING_MODES.includes(value);
 }
 
-/** 一次渲染至多一个交付物编辑稿：minutes 与 issues 互斥（多交付物在入口层拒绝）。 */
+/** 一次渲染至多一个交付物编辑稿：minutes/issues/proposal 互斥（多交付物在入口层拒绝）。 */
 export interface ModeDeliverables {
   minutes?: boolean;
   issues?: boolean;
+  proposal?: boolean;
 }
 
 /**
  * CLI 与 MCP 共用的模式决议：显式模式优先（非法值抛 RENDER_MODE_INVALID）；未提供时
- * 有 minutes 编辑稿默认 minutes、有 issues 草稿默认 issues、两者皆无默认 evidence。
- * 缺对应编辑稿却要求该模式属于接线层错误：minutes/actions 抛 MINUTES_MISSING，
- * issues 抛 ISSUES_MISSING，由入口呈现为机器码。issues 模式由入口分派给
- * renderIssueDraftDocument（src/render/issue-draft.ts），minutes 渲染器只接受
- * MINUTES_MODES。
+ * 有 minutes 编辑稿默认 minutes、有 issues 草稿默认 issues、有 proposal 草稿默认
+ * proposal、皆无默认 evidence。缺对应编辑稿却要求该模式属于接线层错误：
+ * minutes/actions 抛 MINUTES_MISSING，issues 抛 ISSUES_MISSING，proposal 抛
+ * PROPOSAL_MISSING，由入口呈现为机器码。issues/proposal 模式由入口分派给
+ * renderIssueDraftDocument（src/render/issue-draft.ts）与 renderProposalDocument
+ * （src/render/proposal.ts），minutes 渲染器只接受 MINUTES_MODES。
  */
 export function resolveReadingMode(
   mode: string | undefined,
@@ -50,6 +52,7 @@ export function resolveReadingMode(
   if (mode !== undefined && !isReadingMode(mode)) throw new Error("RENDER_MODE_INVALID: " + mode);
   const hasMinutes = deliverables.minutes === true;
   const hasIssues = deliverables.issues === true;
+  const hasProposal = deliverables.proposal === true;
   const resolved: ReadingMode =
     mode !== undefined
       ? (mode as ReadingMode)
@@ -57,9 +60,15 @@ export function resolveReadingMode(
         ? "minutes"
         : hasIssues
           ? "issues"
-          : "evidence";
+          : hasProposal
+            ? "proposal"
+            : "evidence";
   if (resolved === "issues") {
     if (!hasIssues) throw new Error("ISSUES_MISSING: issues 模式需要 issues 草稿");
+    return resolved;
+  }
+  if (resolved === "proposal") {
+    if (!hasProposal) throw new Error("PROPOSAL_MISSING: proposal 模式需要 proposal 草稿");
     return resolved;
   }
   if (!hasMinutes && resolved !== "evidence")

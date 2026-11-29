@@ -2,9 +2,11 @@ import { config as loadEnvConfig } from "dotenv";
 import { validateAnalysis } from "./core/analysis.js";
 import { validateMinutes } from "./core/minutes.js";
 import { validateIssueDraft } from "./core/issue-draft.js";
+import { validateProposal } from "./core/proposal.js";
 import { MeetingInputSchema } from "./domain/schema.js";
 import type { MinutesDocument } from "./domain/minutes.js";
 import type { IssueDraftDocument } from "./domain/issue-draft.js";
+import type { ProposalDocument } from "./domain/proposal.js";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { resolve, basename } from "node:path";
@@ -12,6 +14,7 @@ import { normalizeTranscript } from "./core/normalize.js";
 import { analyzeMeeting } from "./core/analyze.js";
 import { renderMarkdown } from "./render/markdown.js";
 import { renderIssueDraftDocument } from "./render/issue-draft.js";
+import { renderProposalDocument } from "./render/proposal.js";
 import {
   isReadingMode,
   renderMinutesDocument,
@@ -36,11 +39,13 @@ const USAGE = [
   "  npm run dev -- --version",
   "  npm run dev -- inspect <transcript.txt|transcript.md> [--out normalized.json]",
   "  npm run dev -- analyze <transcript.txt|transcript.md> [--env <path>] [--out report.md]",
-  "  npm run dev -- report <normalized.json> --analysis <analysis.json> [--minutes <minutes.json>] [--issues <issues.json>] [--mode minutes|actions|evidence|issues] [--no-appendix] [--no-quotes] [--out report.md]",
+  "  npm run dev -- report <normalized.json> --analysis <analysis.json> [--minutes <minutes.json>]",
+  "    [--issues <issues.json>] [--proposal <proposal.json>]",
+  "    [--mode minutes|actions|evidence|issues|proposal] [--no-appendix] [--no-quotes] [--out report.md]",
   "",
   "Report modes:",
-  "  with --minutes, the default mode is minutes; with --issues, it is issues; without either,",
-  "  the evidence report is rendered. --minutes and --issues are mutually exclusive: one draft per render.",
+  "  with --minutes, the default mode is minutes; with --issues, it is issues; with --proposal,",
+  "  it is proposal; without any, the evidence report is rendered. Supply at most one draft per render.",
   "  --no-appendix omits the trace appendix from minutes output (the appendix is on by default).",
   "  --no-quotes renders issue evidence as file/line locators only, without verbatim quotes.",
   "",
@@ -86,6 +91,7 @@ let outputPath: string | undefined;
 let analysisPath: string | undefined;
 let minutesPath: string | undefined;
 let issuesPath: string | undefined;
+let proposalPath: string | undefined;
 let modeOption: ReadingMode | undefined;
 let envPath: string | undefined;
 let appendix = true;
@@ -112,6 +118,7 @@ for (let index = 0; index < args.length; index++) {
   else if (command === "report" && key === "--analysis") analysisPath = value;
   else if (command === "report" && key === "--minutes") minutesPath = value;
   else if (command === "report" && key === "--issues") issuesPath = value;
+  else if (command === "report" && key === "--proposal") proposalPath = value;
   else if (command === "report" && key === "--mode") {
     if (!isReadingMode(value)) invalidMode(value);
     modeOption = value;
@@ -119,8 +126,12 @@ for (let index = 0; index < args.length; index++) {
   else usage();
 }
 if (command === "report" && !analysisPath) usage();
-// 一次渲染一个交付物：--minutes 与 --issues 同时给出属于结构性用法错误（决议版 §6）。
-if (command === "report" && minutesPath !== undefined && issuesPath !== undefined) usage();
+// 一次渲染一个交付物：--minutes/--issues/--proposal 任意同时给出都属于结构性
+// 用法错误（决议版 §6）。
+const deliverableCount = [minutesPath, issuesPath, proposalPath].filter(
+  (path) => path !== undefined,
+).length;
+if (command === "report" && deliverableCount > 1) usage();
 // --out 是用户显式传入的输出路径，但 UNC/设备命名空间/ADS 形态可能触发 SMB 出站
 // 认证或设备访问（如误抄了不可信文档里的命令）：按形态在触碰文件系统前拒绝。
 // 正常的本地相对/绝对路径不受影响。
@@ -151,7 +162,7 @@ if (envPath !== undefined) {
  * stat 与读取之间文件可能变化，按实际读到的 Buffer 字节数复核一次。
  * 读取/解析失败统一为 INPUT_JSON_INVALID，只说明是哪个角色，不回显宿主路径或字段值。
  */
-type JsonInputRole = "input" | "analysis" | "minutes" | "issues";
+type JsonInputRole = "input" | "analysis" | "minutes" | "issues" | "proposal";
 async function readJsonWithinLimit(
   path: string,
   maxBytes: number,
@@ -190,6 +201,10 @@ async function readMinutesJson(path: string): Promise<unknown> {
 async function readIssuesJson(path: string): Promise<unknown> {
   return readJsonWithinLimit(path, MAX_CONTENT_BYTES, "issues", "issues");
 }
+/** `--proposal` 是可选交付物草稿：与 minutes/issues 同口径按 2 MiB 读取。 */
+async function readProposalJson(path: string): Promise<unknown> {
+  return readJsonWithinLimit(path, MAX_CONTENT_BYTES, "proposal", "proposal");
+}
 function assertTranscriptSize(bytes: number, path: string): void {
   if (bytes > MAX_CONTENT_BYTES)
     throw new Error(
@@ -226,6 +241,7 @@ try {
     const mode = resolveReadingMode(modeOption, {
       minutes: minutesPath !== undefined,
       issues: issuesPath !== undefined,
+      proposal: proposalPath !== undefined,
     });
     const meeting = MeetingInputSchema.parse(
       await readJsonWithinLimit(absoluteInput, MAX_CONTENT_BYTES, "meeting input"),
@@ -242,14 +258,19 @@ try {
     let issues: IssueDraftDocument | undefined;
     if (issuesPath !== undefined)
       issues = validateIssueDraft(analysis, await readIssuesJson(resolve(issuesPath)));
+    let proposal: ProposalDocument | undefined;
+    if (proposalPath !== undefined)
+      proposal = validateProposal(analysis, await readProposalJson(resolve(proposalPath)));
     const report =
       mode === "issues"
         ? renderIssueDraftDocument(meeting, analysis, issues!, {
             ...(noQuotes ? { quotes: false } : {}),
           })
-        : minutes === undefined
-          ? renderMarkdown(analysis)
-          : renderMinutesDocument(meeting, analysis, minutes, { mode, appendix });
+        : mode === "proposal"
+          ? renderProposalDocument(meeting, analysis, proposal!)
+          : minutes === undefined
+            ? renderMarkdown(analysis)
+            : renderMinutesDocument(meeting, analysis, minutes, { mode, appendix });
     if (outputPath) {
       await writeOutput(resolve(outputPath), report);
       console.log("Wrote " + resolve(outputPath));

@@ -2,6 +2,8 @@ import { it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { MeetingAnalysisSchema } from "../src/domain/schema.js";
+import { IssueDraftDocumentSchema } from "../src/domain/issue-draft.js";
+import { ProposalDocumentSchema } from "../src/domain/proposal.js";
 it("ships a Skill schema matching the runtime contract", () => {
   const bundled = JSON.parse(
     readFileSync(
@@ -10,6 +12,20 @@ it("ships a Skill schema matching the runtime contract", () => {
     ),
   );
   expect(bundled).toEqual(z.toJSONSchema(MeetingAnalysisSchema));
+});
+
+// 与 analysis.schema.json 同一守卫模式：生成的 schema 若与运行时契约漂移
+// （改了 Zod 忘跑 npm run skill:schema）直接红灯，防止过期 schema 静默发布。
+it("ships issue-draft and proposal schemas matching their runtime contracts", () => {
+  const read = (name: string) =>
+    JSON.parse(
+      readFileSync(
+        new URL("../skills/meeting-to-action/references/" + name, import.meta.url),
+        "utf8",
+      ),
+    );
+  expect(read("issue-draft.schema.json")).toEqual(z.toJSONSchema(IssueDraftDocumentSchema));
+  expect(read("proposal.schema.json")).toEqual(z.toJSONSchema(ProposalDocumentSchema));
 });
 
 import { normalizeTranscript } from "../src/core/normalize.js";
