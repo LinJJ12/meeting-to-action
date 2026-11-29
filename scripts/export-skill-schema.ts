@@ -2,10 +2,12 @@ import { writeFile } from "node:fs/promises";
 import { z } from "zod";
 import { MeetingAnalysisSchema } from "../src/domain/schema.js";
 import { MinutesDocumentSchema } from "../src/domain/minutes.js";
+import { IssueDraftDocumentSchema } from "../src/domain/issue-draft.js";
 const references = new URL("../skills/meeting-to-action/references/", import.meta.url);
 const schemas: Array<[string, z.ZodType]> = [
   ["analysis.schema.json", MeetingAnalysisSchema],
   ["minutes.schema.json", MinutesDocumentSchema],
+  ["issue-draft.schema.json", IssueDraftDocumentSchema],
 ];
 for (const [file, schema] of schemas)
   await writeFile(

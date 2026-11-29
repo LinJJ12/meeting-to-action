@@ -5,7 +5,7 @@ import { truncateText } from "../core/text.js";
 import { escapeMarkdownInline as text } from "./escape.js";
 import { renderMarkdown } from "./markdown.js";
 
-export type ReadingMode = "minutes" | "actions" | "evidence";
+export type ReadingMode = "minutes" | "actions" | "evidence" | "issues";
 export interface RenderMinutesOptions {
   mode?: ReadingMode;
   appendix?: boolean;
@@ -21,22 +21,47 @@ interface AnalysisFact {
 }
 type AnalysisFactIndex = Map<string, AnalysisFact[]>;
 
-const READING_MODES: readonly string[] = ["minutes", "actions", "evidence"];
+const MINUTES_MODES: readonly string[] = ["minutes", "actions", "evidence"];
+const READING_MODES: readonly string[] = [...MINUTES_MODES, "issues"];
 
-/** CLI 的 `--mode` 与 MCP 的 `mode` 共用同一份合法取值。 */
+/** CLI 的 `--mode` 与 MCP 的 `mode` 共用同一份合法取值全集。 */
 export function isReadingMode(value: string): value is ReadingMode {
   return READING_MODES.includes(value);
 }
 
+/** 一次渲染至多一个交付物编辑稿：minutes 与 issues 互斥（多交付物在入口层拒绝）。 */
+export interface ModeDeliverables {
+  minutes?: boolean;
+  issues?: boolean;
+}
+
 /**
  * CLI 与 MCP 共用的模式决议：显式模式优先（非法值抛 RENDER_MODE_INVALID）；未提供时
- * 有 minutes 编辑稿默认 minutes、没有则默认 evidence。缺编辑稿却要求 minutes/actions
- * 属于接线层错误，抛 MINUTES_MISSING 由入口呈现为机器码。
+ * 有 minutes 编辑稿默认 minutes、有 issues 草稿默认 issues、两者皆无默认 evidence。
+ * 缺对应编辑稿却要求该模式属于接线层错误：minutes/actions 抛 MINUTES_MISSING，
+ * issues 抛 ISSUES_MISSING，由入口呈现为机器码。issues 模式由入口分派给
+ * renderIssueDraftDocument（src/render/issue-draft.ts），minutes 渲染器只接受
+ * MINUTES_MODES。
  */
-export function resolveReadingMode(mode: string | undefined, hasMinutes: boolean): ReadingMode {
+export function resolveReadingMode(
+  mode: string | undefined,
+  deliverables: ModeDeliverables,
+): ReadingMode {
   if (mode !== undefined && !isReadingMode(mode)) throw new Error("RENDER_MODE_INVALID: " + mode);
+  const hasMinutes = deliverables.minutes === true;
+  const hasIssues = deliverables.issues === true;
   const resolved: ReadingMode =
-    mode !== undefined ? (mode as ReadingMode) : hasMinutes ? "minutes" : "evidence";
+    mode !== undefined
+      ? (mode as ReadingMode)
+      : hasMinutes
+        ? "minutes"
+        : hasIssues
+          ? "issues"
+          : "evidence";
+  if (resolved === "issues") {
+    if (!hasIssues) throw new Error("ISSUES_MISSING: issues 模式需要 issues 草稿");
+    return resolved;
+  }
   if (!hasMinutes && resolved !== "evidence")
     throw new Error("MINUTES_MISSING: " + resolved + " 模式需要 minutes 编辑稿");
   return resolved;
@@ -46,7 +71,9 @@ const CLAIM_KIND_FALLBACK_LABELS: Record<Exclude<MinutesClaim["kind"], "decision
   followup: "后续",
   open: "待确认",
 };
-const ACTION_STATUS_LABELS: Record<ActionStatus, string> = {
+// 以下状态/类型标签与证据定位呈现由 issue-draft 渲染器（src/render/issue-draft.ts）
+// 复用：同一事实在不同交付物中的展示文案必须逐字一致（roadmap §5.5 一致性验收）。
+export const ACTION_STATUS_LABELS: Record<ActionStatus, string> = {
   proposed: "提议",
   accepted: "已接受",
   in_progress: "进行中",
@@ -54,7 +81,7 @@ const ACTION_STATUS_LABELS: Record<ActionStatus, string> = {
   blocked: "受阻",
   unknown: "未确认",
 };
-const DECISION_STATUS_LABELS = {
+export const DECISION_STATUS_LABELS = {
   confirmed: "已确认决定",
   proposed: "提议",
   unclear: "待确认",
@@ -71,7 +98,7 @@ const SECTION_LABEL_ORDER = [
   CLAIM_KIND_FALLBACK_LABELS.followup,
   CLAIM_KIND_FALLBACK_LABELS.open,
 ];
-const FACT_KIND_LABELS: Record<MinutesFactKind, string> = {
+export const FACT_KIND_LABELS: Record<MinutesFactKind, string> = {
   decision: "决定",
   action: "行动项",
   risk: "风险",
@@ -95,7 +122,7 @@ export function renderMinutesDocument(
   options: RenderMinutesOptions = {},
 ): string {
   const mode: string = options.mode ?? "minutes";
-  if (!READING_MODES.includes(mode)) throw new Error("RENDER_MODE_INVALID: " + mode);
+  if (!MINUTES_MODES.includes(mode)) throw new Error("RENDER_MODE_INVALID: " + mode);
   if (mode === "evidence") return renderMarkdown(analysis);
   const document = validateMinutes(input, analysis, minutes);
   return mode === "actions"
@@ -337,12 +364,12 @@ export function renderTraceAppendix(
 }
 
 /** segmentId → 行范围与原文，用于把只有 segmentId 的证据还原到具体行号。 */
-interface SegmentMeta {
+export interface SegmentMeta {
   lineStart: number;
   lineEnd: number;
   text: string;
 }
-function indexSegments(input: MeetingInput): Map<string, SegmentMeta> {
+export function indexSegments(input: MeetingInput): Map<string, SegmentMeta> {
   const segments = new Map<string, SegmentMeta>();
   for (const segment of input.segments)
     segments.set(segment.id, {
@@ -439,11 +466,12 @@ function renderFactEvidence(
   ];
 }
 
-function formatEvidenceLocator(
+export function formatEvidenceLocator(
   ref: EvidenceRef | undefined,
   quoteLimit: number,
   fillMissing: boolean,
   segments?: Map<string, SegmentMeta>,
+  includeQuote = true,
 ): string {
   if (ref === undefined) return "—";
   const parts: string[] = [text(ref.sourceId)];
@@ -454,8 +482,10 @@ function formatEvidenceLocator(
   else if (fillMissing) parts.push("行 —");
   if (ref.timestamp !== undefined) parts.push(text(ref.timestamp));
   else if (fillMissing) parts.push("—");
-  if (ref.quote !== undefined) parts.push("“" + text(truncateText(ref.quote, quoteLimit)) + "”");
-  else if (fillMissing) parts.push("—");
+  // includeQuote=false 供发布版渲染（决议 ①）：定位信息完整，但绝不携带逐字引文。
+  if (ref.quote !== undefined && includeQuote)
+    parts.push("“" + text(truncateText(ref.quote, quoteLimit)) + "”");
+  else if (fillMissing && includeQuote) parts.push("—");
   return parts.join(" / ");
 }
 

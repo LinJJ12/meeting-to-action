@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { MeetingInputSchema, MeetingAnalysisSchema } from "../domain/schema.js";
 import type { MinutesDocument } from "../domain/minutes.js";
+import { IssueDraftDocumentSchema, type IssueDraftDocument } from "../domain/issue-draft.js";
 import { normalizeTranscript } from "../core/normalize.js";
 import { splitTranscript } from "../core/split.js";
 import { validateAnalysis } from "../core/analysis.js";
 import { validateMinutes } from "../core/minutes.js";
+import { validateIssueDraft } from "../core/issue-draft.js";
 import { renderMarkdown } from "../render/markdown.js";
 import { renderMinutesDocument, resolveReadingMode } from "../render/minutes.js";
+import { renderIssueDraftDocument } from "../render/issue-draft.js";
 import {
   assertContentWithinLimit,
   assertMeetingInputWithinLimits,
@@ -41,7 +44,7 @@ const definitions = {
     schema: z.object({ input, maxChars: z.number().int().min(1).max(MAX_CONTENT_BYTES) }).strict(),
   },
   get_meeting_schema: {
-    description: "Return JSON Schemas for analysis-schema@1.0.",
+    description: "Return JSON Schemas for analysis-schema@1.0 and issue-draft@1.0.",
     schema: z.object({ contractVersion: z.literal("1.0") }).strict(),
   },
   validate_analysis: {
@@ -51,14 +54,16 @@ const definitions = {
   },
   render_report: {
     description:
-      "Validate supplied analysis against its source and return escaped Markdown. When minutes is supplied the minutes-contract reading mode is used (default minutes, optional mode/appendix); otherwise the evidence report is returned. Does not write a file.",
+      "Validate supplied analysis against its source and return escaped Markdown. Supply at most one deliverable draft: minutes uses the minutes-contract reading mode (default minutes, optional mode/appendix), issues uses issue-draft@1.0 (default issues; quotes=false renders locators only); with neither the evidence report is returned. Does not write a file.",
     schema: z
       .object({
         input,
         analysis: z.unknown(),
         minutes: z.string().optional(),
-        mode: z.enum(["minutes", "actions", "evidence"]).optional(),
+        issues: z.string().optional(),
+        mode: z.enum(["minutes", "actions", "evidence", "issues"]).optional(),
         appendix: z.boolean().optional(),
+        quotes: z.boolean().optional(),
       })
       .strict(),
   },
@@ -98,6 +103,12 @@ const codes = new Set([
   "MINUTES_REF_UNKNOWN",
   "MINUTES_KIND_MISMATCH",
   "MINUTES_ACTION_COVERAGE",
+  "ISSUES_MISSING",
+  "ISSUES_SCHEMA_INVALID",
+  "ISSUES_CONTRACT_UNSUPPORTED",
+  "ISSUES_MEETING_MISMATCH",
+  "ISSUES_REF_UNKNOWN",
+  "ISSUES_BASIS_MISMATCH",
   "RENDER_MODE_INVALID",
 ]);
 /** 把内部错误收敛成稳定的工具错误码；导出供接线测试固定未在入口暴露的渲染器错误码。 */
@@ -112,6 +123,13 @@ function parseMinutesDocument(value: string): unknown {
     return JSON.parse(value);
   } catch {
     throw new Error("INPUT_INVALID: minutes must be a JSON-encoded minutes document");
+  }
+}
+function parseIssuesDocument(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new Error("INPUT_INVALID: issues must be a JSON-encoded issue draft document");
   }
 }
 export function callTool(
@@ -145,6 +163,7 @@ export function callTool(
           contractVersion: "1.0",
           input: z.toJSONSchema(MeetingInputSchema),
           analysis: z.toJSONSchema(MeetingAnalysisSchema),
+          issueDraft: z.toJSONSchema(IssueDraftDocumentSchema),
         };
         break;
       }
@@ -165,20 +184,35 @@ export function callTool(
         const a = definitions.render_report.schema.parse(args);
         const meeting = boundedInput(a.input);
         const analysis = validateAnalysis(meeting, a.analysis, { deadline });
+        // 一次渲染至多一个交付物：minutes 与 issues 同时给出是参数形状错误。
+        if (a.minutes !== undefined && a.issues !== undefined)
+          throw new Error("INPUT_INVALID: provide at most one of minutes and issues");
         let document: MinutesDocument | undefined;
         if (a.minutes !== undefined) {
           assertContentWithinLimit(a.minutes);
           document = validateMinutes(meeting, analysis, parseMinutesDocument(a.minutes));
         }
-        const mode = resolveReadingMode(a.mode, document !== undefined);
+        let issues: IssueDraftDocument | undefined;
+        if (a.issues !== undefined) {
+          assertContentWithinLimit(a.issues);
+          issues = validateIssueDraft(analysis, parseIssuesDocument(a.issues));
+        }
+        const mode = resolveReadingMode(a.mode, {
+          minutes: document !== undefined,
+          issues: issues !== undefined,
+        });
         result = {
           markdown:
-            document === undefined
-              ? renderMarkdown(analysis)
-              : renderMinutesDocument(meeting, analysis, document, {
-                  mode,
-                  ...(a.appendix === undefined ? {} : { appendix: a.appendix }),
-                }),
+            mode === "issues"
+              ? renderIssueDraftDocument(meeting, analysis, issues!, {
+                  ...(a.quotes === undefined ? {} : { quotes: a.quotes }),
+                })
+              : document === undefined
+                ? renderMarkdown(analysis)
+                : renderMinutesDocument(meeting, analysis, document, {
+                    mode,
+                    ...(a.appendix === undefined ? {} : { appendix: a.appendix }),
+                  }),
         };
         break;
       }
