@@ -184,12 +184,14 @@ describe("render_report minutes wiring", () => {
       "issues",
       "minutes",
       "mode",
+      "proposal",
       "quotes",
     ]);
-    expect(properties.mode.enum).toEqual(["minutes", "actions", "evidence", "issues"]);
+    expect(properties.mode.enum).toEqual(["minutes", "actions", "evidence", "issues", "proposal"]);
     expect(properties.appendix.type).toBe("boolean");
     expect(properties.minutes.type).toBe("string");
     expect(properties.issues.type).toBe("string");
+    expect(properties.proposal.type).toBe("string");
     expect(properties.quotes.type).toBe("boolean");
   });
 });

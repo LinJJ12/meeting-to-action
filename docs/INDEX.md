@@ -41,6 +41,7 @@ docs/
 |---|---|---|
 | [MINUTES-CONTRACT.md](contracts/MINUTES-CONTRACT.md) | 中文 | minutes-contract@1.0 展示契约：阅读模式、claim 类型与校验规则；权威定义为 src/domain/minutes.ts |
 | [ISSUE-DRAFT-CONTRACT.md](contracts/ISSUE-DRAFT-CONTRACT.md) | 中文 | issue-draft@1.0 行动转化契约：Issue 草稿结构、basis 语义与校验规则；权威定义为 src/domain/issue-draft.ts |
+| [PROPOSAL-CONTRACT.md](contracts/PROPOSAL-CONTRACT.md) | 中文 | proposal@1.0 行动转化契约：技术方案章节结构、basis 语义与校验规则；权威定义为 src/domain/proposal.ts |
 | [ARCHITECTURE.md](en/contracts/ARCHITECTURE.md) | English（en/） | 当前模块布局、数据流及信任边界 |
 | [DATA-SCHEMA.md](en/contracts/DATA-SCHEMA.md) | English（en/） | 契约说明；权威定义为 src/domain/schema.ts |
 | [SECURITY.md](en/contracts/SECURITY.md) | English（en/） | 隐私、密钥、不可信内容与外部写入原则 |
@@ -100,7 +101,7 @@ docs/
 | `plugin/` | 插件源清单（plugin.json / mcp.json） | 产物 `dist/plugin-marketplace/` 不入库 |
 | `examples/` | 可公开的虚构数据：sample-meeting.md + agent-workflow 完整流程样例 | agent-workflow 是测试依赖，不是临时输出 |
 | `docs/guides/` | 安装与使用中文主版（PLUGIN-INSTALL / CLIENT-SETUP / MCP / CLI-ERRORS） | 英文变体在 `docs/en/guides/` 同名文件 |
-| `docs/contracts/` | 中文契约文档（MINUTES-CONTRACT、ISSUE-DRAFT-CONTRACT）；英文契约文档在 `docs/en/contracts/` | 契约改动同步 DATA-SCHEMA / MINUTES-CONTRACT / ISSUE-DRAFT-CONTRACT / guides/MCP 及其 en 变体 |
+| `docs/contracts/` | 中文契约文档（MINUTES-CONTRACT、ISSUE-DRAFT-CONTRACT、PROPOSAL-CONTRACT）；英文契约文档在 `docs/en/contracts/` | 契约改动同步 DATA-SCHEMA / MINUTES-CONTRACT / ISSUE-DRAFT-CONTRACT / PROPOSAL-CONTRACT / guides/MCP 及其 en 变体 |
 | `docs/design/` | 中文设计资料（ROADMAP / MEETING-*）；英文设计资料在 `docs/en/design/` | 区分当前与计划，不把规划写成现有功能 |
 | `docs/en/` | 英文文档库：双语变体（与根目录 / docs 主版同名）+ 英文主版技术文档 | 主版变更必须同步 en 变体 |
 | `.github/workflows/ci.yml` | CI（Node 22/24 矩阵，运行 `preflight` 同款七步；本地与 CI 结果应一致） | 改动验证步骤时与 `npm run preflight` 一起改 |
