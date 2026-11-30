@@ -23,7 +23,7 @@ npm run dev -- report /absolute/path/normalized.json --analysis /absolute/path/a
 npm run dev -- report /absolute/path/normalized.json --analysis /absolute/path/analysis.json --proposal /absolute/path/proposal.json --out /absolute/path/technical-proposal.md
 ```
 
-Add `--no-quotes` for the publish-ready issue rendering that omits verbatim quotes and analysis statement text. Rejections surface as `ISSUES_*` / `PROPOSAL_*` codes; fix the draft, never weaken the validators.
+Add `--no-quotes` for the publish-ready issue rendering that omits verbatim quotes and analysis statement text; pass it only together with an issue draft rendered in issues mode, otherwise the CLI reports a usage error (including for a validation-only `--mode evidence` run). Rejections surface as `ISSUES_*` / `PROPOSAL_*` codes; fix the draft, never weaken the validators.
 
 Exit 0 means schema, meeting ID, duplicate item IDs and evidence passed validation. Exit 1 means input/validation/IO failure; exit 2 means invalid arguments. On validation failure inspect the source and correct the draft, never weaken the validators. Do not print confidential payloads into diagnostics. If report succeeds, read the output and check semantic accuracy manually.
 
