@@ -43,7 +43,7 @@
 3. 所有 `refs` 必须命中 analysis 五类事实条目的 `id`，且不得重复 → `PROPOSAL_REF_UNKNOWN` / `PROPOSAL_SCHEMA_INVALID`
 4. `basis === "meeting-fact"` 的 claim 必须携带 refs ≥1 且全部指向已确立条目 → `PROPOSAL_BASIS_MISMATCH`
 5. 结构必须严格符合 Zod 契约（未知字段拒绝、`sections`/`claims` 非空、字面量版本等）；`claims[].id` 必须全文档唯一 → `PROPOSAL_SCHEMA_INVALID`
-6. **逐字复用守卫**（确定性 EDM/DLP 对标）：宿主正文字段（`proposal.title`、`claims[].text`、`clarification`、`alternativesRejected`）不得逐字复用逐字稿原文——6-token 指纹比对（token = Unicode 字母/数字词或单个表意字符：CJK 统一表意字（含扩展 A/B）、假名、谚文及泰/老挝/高棉/缅甸文；恰 6 token 命中，短于 6 token 的短语与短段不受限；大小写与标点差异不影响判定；指纹按单 segment 构建，跨段拼接的复用不可见）→ `PROPOSAL_VERBATIM_REUSE`。proposal 虽为本地文档，claim 照抄原句仍是编辑层失职：原文由溯源附录承载，宿主只写自己的措辞。改写式复用与语义忠实度需要模型判断，不在确定性边界内，由 SKILL 自检步与人工评审把关
+6. **逐字复用守卫**（确定性 EDM/DLP 对标）：宿主正文字段（`proposal.title`、`claims[].text`、`clarification`、`alternativesRejected`）不得逐字复用逐字稿原文——6-token 指纹比对（token = 拉丁/数字词或单个表意字符：CJK 统一表意字/扩展 A/假名/谚文；恰 6 token 命中，短于 6 token 的短语与短段不受限；大小写与标点差异不影响判定；指纹按单 segment 构建，跨段拼接的复用不可见）→ `PROPOSAL_VERBATIM_REUSE`。proposal 虽为本地文档，claim 照抄原句仍是编辑层失职：原文由溯源附录承载，宿主只写自己的措辞。改写式复用与语义忠实度需要模型判断，不在确定性边界内，由 SKILL 自检步与人工评审把关
 
 ## 错误码
 

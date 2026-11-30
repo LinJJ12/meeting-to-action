@@ -8,8 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
-- The verbatim-reuse guard now covers non-Latin scripts: tokens are Unicode letters/digits or single ideographic characters, so verbatim copies in Cyrillic, Arabic, Thai and similar scripts are no longer silently accepted.
-- `--no-quotes` and the MCP `quotes` flag are only valid together with an issue draft; other combinations now fail explicitly (CLI exit 2, MCP `INPUT_INVALID`) instead of being silently ignored.
+- `--no-quotes` and the MCP `quotes` flag are only valid when an issue draft is rendered in issues mode; other combinations (including `--mode evidence` for validation only) now fail explicitly (CLI exit 2, MCP `INPUT_INVALID`) instead of being silently ignored.
 - Corrected the `ai-suggestion` `refs` statement in the `issue-draft@1.0` contract (required, at least one) and the CI matrix wording in the 0.1.2 changelog entry.
 
 ## [0.1.3] - 2026-11-30

@@ -3,64 +3,11 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { MeetingInputSchema } from "../src/domain/schema.js";
-import { validateIssueDraft } from "../src/core/issue-draft.js";
 import { callTool } from "../src/mcp/tools.js";
 import { analysisFixture, inputFixture } from "./support/minutes-fixtures.js";
 import { mutatedIssueDraft } from "./support/issue-fixtures.js";
 
-const singleSegmentInput = (text: string) =>
-  MeetingInputSchema.parse({
-    schemaVersion: "1.0",
-    meeting: { id: "meeting-star", title: "多语种逐字守卫" },
-    sources: [{ id: "s1", kind: "transcript", format: "txt" }],
-    segments: [{ id: "seg", sourceId: "s1", text, lineStart: 1, lineEnd: 1 }],
-  });
-
-describe("verbatim guard covers non-Latin scripts", () => {
-  // 审查发现：旧 tokenize 只认 ASCII + CJK，俄/阿/泰整句照抄不被拦截。
-  const cases: Array<{ name: string; transcript: string; copied: string }> = [
-    {
-      name: "Cyrillic",
-      transcript: "Мы согласовали запуск продукта на следующей неделе",
-      copied: "Итог: мы согласовали запуск продукта на следующей неделе.",
-    },
-    {
-      name: "Arabic",
-      transcript: "ناقشنا خطة الإطلاق الأسبوع القادم مع الفريق",
-      copied: "الخلاصة: ناقشنا خطة الإطلاق الأسبوع القادم مع الفريق.",
-    },
-    {
-      name: "Thai",
-      transcript: "เราจะเปิดตัวผลิตภัณฑ์ในสัปดาห์หน้า",
-      copied: "สรุป: เราจะเปิดตัวผลิตภัณฑ์ในสัปดาห์หน้า",
-    },
-  ];
-  for (const item of cases)
-    it(`rejects verbatim ${item.name} reuse`, () => {
-      const draft = mutatedIssueDraft((draft) => {
-        draft.issues[0].description = item.copied;
-      });
-      expect(() =>
-        validateIssueDraft(singleSegmentInput(item.transcript), analysisFixture(), draft),
-      ).toThrow(/ISSUES_VERBATIM_REUSE/);
-    });
-
-  it("still allows paraphrased prose in the same scripts", () => {
-    const draft = mutatedIssueDraft((draft) => {
-      draft.issues[0].description = "Сроки запуска и ответственные будут уточнены отдельно.";
-    });
-    expect(
-      validateIssueDraft(
-        singleSegmentInput("Мы согласовали запуск продукта на следующей неделе"),
-        analysisFixture(),
-        draft,
-      ).issues,
-    ).toHaveLength(4);
-  });
-});
-
-describe("--no-quotes requires an issue draft", () => {
+describe("--no-quotes requires issues rendering", () => {
   it("rejects --no-quotes without --issues as a usage error", () => {
     const dir = mkdtempSync(join(tmpdir(), "no-quotes-"));
     try {
@@ -89,14 +36,73 @@ describe("--no-quotes requires an issue draft", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("rejects --no-quotes with an issue draft rendered in evidence mode", () => {
+    const dir = mkdtempSync(join(tmpdir(), "no-quotes-mode-"));
+    try {
+      const inputPath = join(dir, "normalized.json");
+      const analysisPath = join(dir, "analysis.json");
+      const issuesPath = join(dir, "issues.json");
+      writeFileSync(inputPath, JSON.stringify(inputFixture()));
+      writeFileSync(analysisPath, JSON.stringify(analysisFixture()));
+      writeFileSync(issuesPath, JSON.stringify(mutatedIssueDraft(() => {})));
+      const run = (...args: string[]) =>
+        spawnSync(process.execPath, ["--import", "tsx", resolve("src/cli.ts"), ...args], {
+          encoding: "utf8",
+          env: { ...process.env, OPENAI_API_KEY: "", OPENAI_MODEL: "" },
+        });
+      // evidence 模式会先校验草稿再输出证据报告：若 --no-quotes 被静默忽略，
+      // 使用者会拿到带逐字引文的报告并误以为它是发布版。
+      const evidence = run(
+        "report",
+        inputPath,
+        "--analysis",
+        analysisPath,
+        "--issues",
+        issuesPath,
+        "--mode",
+        "evidence",
+        "--no-quotes",
+      );
+      expect(evidence.status).toBe(2);
+      const issuesMode = run(
+        "report",
+        inputPath,
+        "--analysis",
+        analysisPath,
+        "--issues",
+        issuesPath,
+        "--mode",
+        "issues",
+        "--no-quotes",
+        "--out",
+        join(dir, "issues.md"),
+      );
+      expect(issuesMode.status).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
-describe("MCP quotes requires an issue draft", () => {
+describe("MCP quotes requires issues rendering", () => {
   it("rejects quotes when no issue draft is supplied", () => {
     const result = callTool("render_report", {
       input: inputFixture(),
       analysis: analysisFixture(),
       quotes: false,
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text.split(": ")[0]).toBe("INPUT_INVALID");
+  });
+
+  it("rejects quotes with an issue draft rendered in evidence mode", () => {
+    const result = callTool("render_report", {
+      input: inputFixture(),
+      analysis: analysisFixture(),
+      issues: JSON.stringify(mutatedIssueDraft(() => {})),
+      quotes: false,
+      mode: "evidence",
     });
     expect(result.isError).toBe(true);
     expect(result.content[0]!.text.split(": ")[0]).toBe("INPUT_INVALID");

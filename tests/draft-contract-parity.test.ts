@@ -7,8 +7,9 @@ import { mutatedIssueDraft } from "./support/issue-fixtures.js";
 import { mutatedProposal } from "./support/proposal-fixtures.js";
 
 // 决议 ②：两条契约独立版本线，但「meeting-fact 只能引用已确立条目」的语义边界
-// 必须逐字一致（#39 决议版 §5）。established 判定在两个校验器里各有一份实现，
-// 本文件用同一变异矩阵对拍两侧的接受/拒绝结论，防止单边改动造成静默分叉。
+// 必须逐字一致（#39 决议版 §5）。established 判定由两侧共用 src/core/draft-facts.ts
+// 的同一实现，本文件仍用同一变异矩阵对拍两个校验器的接受/拒绝结论，防止任一侧
+// 的接线回退成静默分叉。
 const analysis = analysisFixture();
 
 /** 把某条目改成指定状态，返回合法 analysis（其余不变）。 */
