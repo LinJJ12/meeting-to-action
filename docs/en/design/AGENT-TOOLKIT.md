@@ -28,6 +28,9 @@ Runtime modules:
 - `core/analysis.ts`: full externally authored analysis ingestion, meeting identity and duplicate ID checks.
 - `core/limits.ts`, `core/split.ts`: shared byte/segment resource limits and transcript chunking.
 - `core/minutes.ts`, `domain/minutes.ts`, `render/minutes.ts`: minutes-contract@1.0 validation and reading modes (minutes/actions/evidence).
+- `core/issue-draft.ts`, `domain/issue-draft.ts`, `render/issue-draft.ts` validate and render `issue-draft@1.0`, including the locator-only variant for publication review.
+- `core/proposal.ts`, `domain/proposal.ts`, `render/proposal.ts` validate and render `proposal@1.0`.
+- `core/verbatim.ts` checks host-authored prose for verbatim reuse of the transcript.
 - `core/analyze.ts`, `core/prompt.ts`, `providers/`: optional standalone engine.
 - `mcp/line-guard.ts`: stdio transport byte-limit guard.
 - `render/markdown.ts`: escaped Markdown with traceable citations.
@@ -72,7 +75,7 @@ Implemented using the stable official TypeScript SDK and stdio; see [setup, limi
 | `split_transcript` | `{input: MeetingInput, maxChars: positive integer}` | Ordered chunks with original segment IDs and source line ranges |
 | `get_meeting_schema` | `{contractVersion: "1.0"}` | Generated JSON Schemas for input, full analysis, issue drafts and proposals |
 | `validate_analysis` | `{input: MeetingInput, analysis: unknown}` | Validated full analysis, or stable error codes |
-| `render_report` | `{input, analysis, minutes?, issues?, proposal?, mode?: "minutes" / "actions" / "evidence" / "issues" / "proposal", appendix?, quotes?}` — at most one deliverable draft | Markdown only after the same full validation |
+| `render_report` | `{input, analysis, minutes?, issues?, proposal?, mode?: "minutes" / "actions" / "evidence" / "issues" / "proposal", appendix?, quotes?}` with at most one deliverable draft | Validated Markdown. For issues, `quotes: false` keeps source locators, including the filename when available, and omits evidence quotations. |
 
 JSON Schemas must be generated from Zod, not hand-maintained. Tool argument objects reject unknown fields. Use bounded request sizes; implemented limits: 2 MiB UTF-8 content, 10,000 segments, a 4 MiB transport/request bound, 200 evidence references per entry and 4,000-character quotes. The `report` command also stat-checks its input (2 MiB) and analysis (4 MiB) files before reading. All are covered by local tests. Splitting must preserve evidence coordinates, split oversized segments on line boundaries, and explicitly reject an oversized single line until a column-aware contract exists. These source-preserving behaviors are implemented. Chunk output is not a source rewrite.
 

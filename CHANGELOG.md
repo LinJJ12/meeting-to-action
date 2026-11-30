@@ -8,6 +8,21 @@
 
 （空）
 
+## [0.1.3] - 2026-11-30
+
+### 新增
+
+- CLI 与 MCP 支持校验和渲染 Issue 草稿及技术方案。Skill 增加行动转化、审阅和逐条发布确认指引。
+- Issue 草稿与技术方案校验增加逐字复用检查，拒绝达到检测阈值的原文复用。
+
+### 修复
+
+- Issue 发布版证据定位在来源提供文件名时显示文件名，同时保留来源 ID 和行号。
+
+### 验证
+
+- 通过宿主 GitHub MCP 创建并回读一条经确认的测试 Issue（#62），公开正文仅含验证汇总。
+
 ## [0.1.2] - 2026-11-28
 
 ### 新增
@@ -75,7 +90,8 @@
 - 协作规范落地：CONTRIBUTING.md / AGENTS.md，preflight 门禁接入 `format:check`。
 - Schema 错误细节附带首个字段路径，便于宿主修正参数（#26）。
 
-[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/LinJJ12/meeting-to-action/releases/tag/v0.1.0

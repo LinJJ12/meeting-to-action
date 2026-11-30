@@ -55,10 +55,35 @@ it("renders verbatim quotes by default and locator-only with quotes:false", () =
   expect(withQuotes).toContain("“灰度名单我来整理，周五之前给到。”");
   expect(withQuotes).toContain("s1 / seg2 / 行 2–3 / 10:02");
   const withoutQuotes = renderIssueDraftDocument(input, analysis, draft, { quotes: false });
-  expect(withoutQuotes).toContain("s1 / seg2 / 行 2–3 / 10:02");
+  expect(withoutQuotes).toContain("transcript.txt / s1 / seg2 / 行 2–3 / 10:02");
   expect(withoutQuotes).not.toContain("灰度名单我来整理");
   // 逐字引文一律缺席：连截断引文也不允许出现。
   expect(withoutQuotes).not.toContain("“");
+});
+
+it("keeps source IDs in publish locators when a filename is absent", () => {
+  const { fileName, ...source } = input.sources[0]!;
+  const withoutFileName = renderIssueDraftDocument(
+    { ...input, sources: [source] },
+    analysis,
+    draft,
+    {
+      quotes: false,
+    },
+  );
+  expect(withoutFileName).toContain("证据：s1 / seg2 / 行 2–3 / 10:02");
+  expect(withoutFileName).not.toContain(fileName);
+});
+
+it("omits local directories from publish locators", () => {
+  const output = renderIssueDraftDocument(
+    { ...input, sources: [{ ...input.sources[0]!, fileName: "C:\\private-dir\\transcript.txt" }] },
+    analysis,
+    draft,
+    { quotes: false },
+  );
+  expect(output).toContain("transcript.txt / s1 / seg2 / 行 2–3");
+  expect(output).not.toContain("private-dir");
 });
 
 it("publish variant hides analysis statement text from linked entries and conflicts", () => {
