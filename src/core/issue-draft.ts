@@ -6,15 +6,11 @@ import {
   type IssueDraftDocument,
   type IssueErrorCode,
 } from "../domain/issue-draft.js";
+import { collectFacts, isEstablishedFact, type FactKind } from "./draft-facts.js";
 import { buildTranscriptFingerprint, findVerbatimReuse } from "./verbatim.js";
 
-export type IssueFactKind = "decision" | "action" | "risk" | "openQuestion" | "conflict";
-interface FactEntry {
-  kind: IssueFactKind;
-  status?: string;
-}
-/** 已确立的行动项状态：proposed/unknown 不算会议确立的事实。 */
-const ESTABLISHED_ACTION_STATUSES = new Set(["accepted", "in_progress", "done", "blocked"]);
+/** 兼容既有导出名：issue 草稿与 proposal 共用同一套事实类别（见 draft-facts）。 */
+export type IssueFactKind = FactKind;
 
 /** 确定性 issue-draft@1.0 校验失败；`code` 是 ISSUE_DRAFT_ERROR_CODES 之一。 */
 export class IssueDraftContractError extends Error {
@@ -64,18 +60,7 @@ export function validateIssueDraft(
       "ISSUES_MEETING_MISMATCH",
       "issue draft and analysis refer to different meetings",
     );
-  const facts = new Map<string, FactEntry[]>();
-  const addFact = (id: string, kind: IssueFactKind, status?: string) => {
-    const entry = { kind, ...(status === undefined ? {} : { status }) };
-    const entries = facts.get(id);
-    if (entries) entries.push(entry);
-    else facts.set(id, [entry]);
-  };
-  for (const item of analysis.decisions) addFact(item.id, "decision", item.status);
-  for (const item of analysis.actionItems) addFact(item.id, "action", item.status);
-  for (const item of analysis.risks) addFact(item.id, "risk");
-  for (const item of analysis.openQuestions) addFact(item.id, "openQuestion");
-  for (const item of analysis.conflicts) addFact(item.id, "conflict");
+  const facts = collectFacts(analysis);
   const issueIds = new Set<string>();
   for (const issue of document.issues) {
     if (issueIds.has(issue.id))
@@ -94,13 +79,7 @@ export function validateIssueDraft(
         );
       if (issue.basis !== "meeting-fact") continue;
       for (const entry of entries) {
-        const established =
-          entry.kind === "decision"
-            ? entry.status === "confirmed"
-            : entry.kind === "action"
-              ? entry.status !== undefined && ESTABLISHED_ACTION_STATUSES.has(entry.status)
-              : true;
-        if (!established)
+        if (!isEstablishedFact(entry))
           throw new IssueDraftContractError(
             "ISSUES_BASIS_MISMATCH",
             "meeting-fact 引用了未确立条目（" +

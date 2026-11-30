@@ -32,7 +32,7 @@
 | basis | 校验规则 | 渲染表现 |
 | --- | --- | --- |
 | `meeting-fact` | refs 全部指向**已确立**条目：decision 仅 `confirmed`；action 仅 `accepted`/`in_progress`/`done`/`blocked`；risk/openQuestion/conflict 本身即会议记录在案的事实 | 无标记 |
-| `ai-suggestion` | refs 可选；由会议内容推导、未经会议确认 | 固定标注"AI 建议" |
+| `ai-suggestion` | refs 必填 ≥1（无会议锚点的 issue = 纯编造，见决议 ⑥）；由会议内容推导、未经会议确认 | 固定标注"AI 建议" |
 | `to-confirm` | 用于不确定是否成立的事项 | 固定标注"待确认" |
 
 状态不升级：`meeting-fact` 引用 `proposed`/`unclear`/`rejected`/`superseded` 决定或 `proposed`/`unknown` 行动项一律拒绝。纯讨论内容（未形成五类条目）不能作为 `meeting-fact` 引用——如需锚定，先修订 analysis 再生成草稿（决议 ⑥）。
@@ -44,7 +44,7 @@
 3. 所有 `refs` 必须命中 analysis 五类事实条目的 `id` → `ISSUES_REF_UNKNOWN`
 4. `basis === "meeting-fact"` 的每个引用都必须指向已确立条目（见上表）→ `ISSUES_BASIS_MISMATCH`
 5. 结构必须严格符合 Zod 契约（未知字段拒绝、`issues`/`refs` 非空、字面量版本等）；`issues[].id` 必须全文档唯一，`issues[].refs` 不得重复引用 → `ISSUES_SCHEMA_INVALID`
-6. **逐字复用守卫**（确定性 EDM/DLP 对标）：宿主正文字段（`title`、`description`、`background`、`expectedOutcome`、`acceptanceCriteria[]`）不得逐字复用逐字稿原文——6-token 指纹比对（token = 拉丁/数字词或单个表意字符：CJK 统一表意字/扩展 A/假名/谚文；恰 6 token 命中，短于 6 token 的短语与短段不受限；大小写与标点差异不影响判定；指纹按单 segment 构建，跨段拼接的复用不可见）→ `ISSUES_VERBATIM_REUSE`。改写式复用与语义忠实度需要模型判断，不在确定性边界内，由 SKILL 自检步与人工评审把关
+6. **逐字复用守卫**（确定性 EDM/DLP 对标）：宿主正文字段（`title`、`description`、`background`、`expectedOutcome`、`acceptanceCriteria[]`）不得逐字复用逐字稿原文——6-token 指纹比对（token = Unicode 字母/数字词或单个表意字符：CJK 统一表意字（含扩展 A/B）、假名、谚文及泰/老挝/高棉/缅甸文；恰 6 token 命中，短于 6 token 的短语与短段不受限；大小写与标点差异不影响判定；指纹按单 segment 构建，跨段拼接的复用不可见）→ `ISSUES_VERBATIM_REUSE`。改写式复用与语义忠实度需要模型判断，不在确定性边界内，由 SKILL 自检步与人工评审把关
 
 ## 错误码
 
@@ -72,11 +72,11 @@ npm run dev -- report normalized.json --analysis analysis.json \
 
 - 提供 `--issues` 时默认模式为 `issues`；`--mode issues` 但缺 `--issues` → `ISSUES_MISSING`；`--minutes`/`--issues`/`--proposal` 任意两个以上同时给出 → 用法错误 exit 2。
 - `--issues` 读取或 JSON 解析失败 → `INPUT_JSON_INVALID`；契约校验失败 → `ISSUES_*` 码。提供 `--issues` 时即使 `--mode evidence` 也会先校验该草稿。
-- `--no-quotes` 渲染发布版（决议 ①：发布内容默认 locator-only，引句公开需用户显式批准）。发布版排除两类文本：**逐字引文**（原文依据只剩文件/segment/行号/时间戳定位）与 **analysis 语句性字段**（关联条目的 statement/title、分歧描述等常与逐字稿原文逐字相同，按隐私优先取保守缺省不渲染，只保留 id/kind/状态/负责人/期限）；宿主撰写的四段正文属「改写后的任务描述」层，不受此开关控制，由 SKILL 发布确认步把关（M2.3）。
+- `--no-quotes` 渲染发布版（决议 ①：发布内容默认 locator-only，引句公开需用户显式批准）。发布版排除两类文本：**逐字引文**（原文依据只剩文件/segment/行号/时间戳定位）与 **analysis 语句性字段**（关联条目的 statement/title、分歧描述等常与逐字稿原文逐字相同，按隐私优先取保守缺省不渲染，只保留 id/kind/状态/负责人/期限）；宿主撰写的四段正文属「改写后的任务描述」层，不受此开关控制，由 SKILL 发布确认步把关（M2.3）。该开关只有同时提供 `--issues` 时才有效；单独给出或与其他草稿/模式一起给出属于用法错误（exit 2）。
 
 MCP `render_report`：
 
-- 可选参数 `issues`（JSON 字符串，受 2 MiB 内容上限约束）、`quotes`（布尔）；`minutes`/`issues`/`proposal` 任意多个同时提供以 INPUT_INVALID 拒绝。
+- 可选参数 `issues`（JSON 字符串，受 2 MiB 内容上限约束）、`quotes`（布尔，仅与 `issues` 一起使用，否则 INPUT_INVALID）；`minutes`/`issues`/`proposal` 任意多个同时提供以 INPUT_INVALID 拒绝。
 - `get_meeting_schema` 响应包含 `issueDraft` 与 `proposal` JSON Schema。
 - 渲染前顺序固定：`validateAnalysis`（既有）→ `validateIssueDraft`（有 issues 时）→ 渲染；返回 `{markdown}`。
 

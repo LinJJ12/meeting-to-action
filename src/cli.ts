@@ -47,7 +47,7 @@ const USAGE = [
   "  with --minutes, the default mode is minutes; with --issues, it is issues; with --proposal,",
   "  it is proposal; without any, the evidence report is rendered. Supply at most one draft per render.",
   "  --no-appendix omits the trace appendix from minutes output (the appendix is on by default).",
-  "  --no-quotes renders issue evidence as file/line locators only, without verbatim quotes.",
+  "  --no-quotes renders issue evidence as file/line locators only (requires --issues).",
   "",
   "Environment for analyze:",
   "  --env <path>  load environment variables from an explicit file (default: none).",
@@ -132,6 +132,9 @@ const deliverableCount = [minutesPath, issuesPath, proposalPath].filter(
   (path) => path !== undefined,
 ).length;
 if (command === "report" && deliverableCount > 1) usage();
+// --no-quotes 只作用于 issue 证据字段：没有 issue 草稿时该开关无对象，按结构性
+// 用法错误拒绝——静默忽略会让使用者误以为拿到了脱敏发布版。
+if (command === "report" && noQuotes && issuesPath === undefined) usage();
 // --out 是用户显式传入的输出路径，但 UNC/设备命名空间/ADS 形态可能触发 SMB 出站
 // 认证或设备访问（如误抄了不可信文档里的命令）：按形态在触碰文件系统前拒绝。
 // 正常的本地相对/绝对路径不受影响。

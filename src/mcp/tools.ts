@@ -208,6 +208,10 @@ export function callTool(
         const drafts = [a.minutes, a.issues, a.proposal].filter((value) => value !== undefined);
         if (drafts.length > 1)
           throw new Error("INPUT_INVALID: provide at most one of minutes, issues and proposal");
+        // quotes 只作用于 issue 证据字段：没有 issues 草稿时静默忽略会让宿主误以为
+        // 拿到了脱敏发布版，按参数错误拒绝（与 CLI 的用法错误对齐）。
+        if (a.quotes !== undefined && a.issues === undefined)
+          throw new Error("INPUT_INVALID: quotes only applies to issues");
         let document: MinutesDocument | undefined;
         if (a.minutes !== undefined) {
           assertContentWithinLimit(a.minutes);
