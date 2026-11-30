@@ -8,6 +8,21 @@ All notable changes to this project are documented in this file. The format is b
 
 (empty)
 
+## [0.1.3] - 2026-11-30
+
+### Added
+
+- The CLI and MCP validate and render issue drafts and technical proposals. The Skill covers drafting, review, and per-issue publication approval.
+- Issue draft and proposal validation rejects verbatim transcript reuse when it reaches the detection threshold.
+
+### Fixed
+
+- Issue drafts rendered for publication include the source filename when available, along with the source ID and line number.
+
+### Verification
+
+- The host GitHub MCP created and read back one approved test issue (#62). Its public body contains only verification totals.
+
 ## [0.1.2] - 2026-11-28
 
 ### Added
@@ -75,7 +90,8 @@ First tagged release.
 - Collaboration conventions introduced: CONTRIBUTING.md / AGENTS.md, and `format:check` wired into the preflight gate.
 - Schema error details now include the first field path so hosts can correct arguments without guessing (#26).
 
-[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/LinJJ12/meeting-to-action/releases/tag/v0.1.0

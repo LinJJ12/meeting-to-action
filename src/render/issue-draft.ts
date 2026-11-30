@@ -1,3 +1,4 @@
+import { win32 } from "node:path";
 import type { EvidenceRef, MeetingAnalysis, MeetingInput } from "../domain/schema.js";
 import type { IssueBasis, IssueDraft, IssueDraftDocument } from "../domain/issue-draft.js";
 import { validateIssueDraft } from "../core/issue-draft.js";
@@ -7,7 +8,6 @@ import {
   FACT_KIND_LABELS,
   formatEvidenceLocator,
   indexSegments,
-  type SegmentMeta,
 } from "./minutes.js";
 import { escapeMarkdownInline as text } from "./escape.js";
 
@@ -54,13 +54,21 @@ export function renderIssueDraftDocument(
   const publish = options.quotes === false;
   const facts = indexIssueFacts(analysis);
   const segments = indexSegments(input);
+  const sourceNames = new Map(input.sources.map((source) => [source.id, source.fileName]));
+  const locate = (ref: EvidenceRef) => {
+    const locator = formatEvidenceLocator(ref, QUOTE_LIMIT, false, segments, !publish);
+    const fileName = publish ? sourceNames.get(ref.sourceId) : undefined;
+    // 发布定位只需要文件名，避免带出宿主传入的目录。
+    const name = fileName ? text(win32.basename(fileName)) : "";
+    return name ? name + " / " + locator : locator;
+  };
   const blocks: string[] = ["# Issue 草稿：" + text(input.meeting.title)];
   const metaLine = renderMetaLine(input);
   if (metaLine !== undefined) blocks.push(metaLine);
   const conflicts = renderConflictWarning(analysis, publish);
   if (conflicts !== undefined) blocks.push(conflicts);
   for (const issue of validated.issues)
-    blocks.push(renderIssue(issue, renderSourceLine(input), facts, segments, publish));
+    blocks.push(renderIssue(issue, renderSourceLine(input), facts, locate, publish));
   blocks.push(DISCLAIMER);
   return blocks.join("\n\n") + "\n";
 }
@@ -106,7 +114,7 @@ function renderIssue(
   issue: IssueDraft,
   sourceLine: string,
   facts: IssueFactIndex,
-  segments: Map<string, SegmentMeta>,
+  locate: (ref: EvidenceRef) => string,
   publish: boolean,
 ): string {
   const lines: string[] = ["## [" + text(issue.id) + "] " + text(issue.title)];
@@ -141,7 +149,7 @@ function renderIssue(
     "",
     ...issue.refs.map((ref) => renderRefSummary(ref, facts, publish)),
   );
-  lines.push("", "**原文依据**", "", ...renderIssueEvidence(issue.refs, facts, segments, publish));
+  lines.push("", "**原文依据**", "", ...renderIssueEvidence(issue.refs, facts, locate));
   return lines.join("\n");
 }
 
@@ -177,17 +185,14 @@ function formatRefLine(ref: string, fact: IssueFact, publish: boolean): string {
 function renderIssueEvidence(
   refs: readonly string[],
   facts: IssueFactIndex,
-  segments: Map<string, SegmentMeta>,
-  publish: boolean,
+  locate: (ref: EvidenceRef) => string,
 ): string[] {
   const lines: string[] = [];
-  const locator = (ref: EvidenceRef) =>
-    formatEvidenceLocator(ref, QUOTE_LIMIT, false, segments, !publish);
   for (const ref of refs)
     for (const fact of facts.get(ref) ?? []) {
       if (!fact.evidence.length) continue;
-      lines.push("- " + text(ref) + " — 证据：" + locator(fact.evidence[0]!));
-      for (const extra of fact.evidence.slice(1)) lines.push("  - 证据：" + locator(extra));
+      lines.push("- " + text(ref) + " — 证据：" + locate(fact.evidence[0]!));
+      for (const extra of fact.evidence.slice(1)) lines.push("  - 证据：" + locate(extra));
     }
   return lines.length ? lines : ["- 无证据。"];
 }
