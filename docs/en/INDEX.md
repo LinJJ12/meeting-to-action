@@ -18,7 +18,7 @@ docs/en/
 
 ## Documentation language rules
 
-- Chinese is the project's primary language: `docs/` holds only Chinese main versions (no suffix); all English content is collected in `docs/en/`, where file names match the corresponding Chinese main version — **a same-named file under `docs/en/` is the English variant of that main version**, with a language switcher at the top. Bilingual pairs currently cover: the README, CONTRIBUTING, INDEX (this file), PLUGIN-INSTALL, CLIENT-SETUP, MCP, CLI-ERRORS, the CHANGELOG, SECURITY (the root reporting policy), and the CODE_OF_CONDUCT.
+- Chinese is the project's primary language: `docs/` holds only Chinese main versions (no suffix); all English content is collected in `docs/en/`, where file names match the corresponding Chinese main version — **a same-named file under `docs/en/` is the English variant of that main version**, with a language switcher at the top. Bilingual pairs currently cover: the README, CONTRIBUTING, INDEX (this file), PLUGIN-INSTALL, CLIENT-SETUP, MCP, CLI-ERRORS, the CHANGELOG, RELEASE-CHECKLIST, SECURITY (the root reporting policy), and the CODE_OF_CONDUCT.
 - The English library also contains six "English-main" documents with no Chinese counterpart: `en/guides/ANALYSIS-ENGINE.md`, `en/contracts/ARCHITECTURE.md`, `en/contracts/DATA-SCHEMA.md`, `en/contracts/SECURITY.md`, `en/design/PRD.md`, and `en/design/AGENT-TOOLKIT.md`.
 - Why the root keeps only Chinese main versions: GitHub's community standards search picks the first matching file in `.github/` → root → `docs/` order, and the code of conduct matches loosely — with both `CODE_OF_CONDUCT.md` and `CODE_OF_CONDUCT.en.md` in the root, GitHub identified the English variant as the sole code of conduct (confirmed via the API). GitHub scans only the direct level of those three folders, not recursively, so collecting English content under the `docs/en/` subdirectory does not affect community-standard detection.
 - English variants note at the top that the Chinese main version is authoritative; when the two copies disagree, the Chinese main version wins. "English-main" documents have no Chinese counterpart and stand on their own.
@@ -52,6 +52,7 @@ docs/en/
 | Document | Language | Status and purpose |
 |---|---|---|
 | [ROADMAP.md](../design/ROADMAP.md) | Chinese | Roadmap 3.0 alignment, phase-1 wrap-up status, scope decisions, and public dataset policy |
+| [RELEASE-CHECKLIST.md](../design/RELEASE-CHECKLIST.md) / [English variant](design/RELEASE-CHECKLIST.md) | Bilingual | Item-by-item checklist for manual `v0.1.x` releases: gates, version sync, CHANGELOG archival, privacy spot checks, packaging and release verification |
 | [MEETING-REPORT-DESIGN.md](../design/MEETING-REPORT-DESIGN.md) | Chinese | Design rationale, implementation split, and reader acceptance goals for compact minutes |
 | [MEETING-MINUTES-RESEARCH.md](../design/MEETING-MINUTES-RESEARCH.md) | Chinese | First-hand research behind the design above |
 | [PRD.md](design/PRD.md) | English | Product goals and acceptance requirements, including unimplemented integration goals |
