@@ -6,12 +6,17 @@
 
 ## [Unreleased]
 
+（空）
+
+## [0.1.4] - 2026-12-01
+
 ### 文档
 
 - 新增客户端兼容矩阵（七平台分级：真机已验证 / 文档支持），MCP 文档补齐 DeepSeek Harness、Claude Code、Gemini CLI 配置示例；三期多平台口径与里程碑（#66–#69）登记进 ROADMAP，#39 §6.3 验收按分级口径修订（M3.1）。
 - 真机验证范围决议（M3.2）：收窄为 Codex CLI 与 ZCode 沿用既有验收记录；其余平台文档支持、真机验证由用户反馈驱动，兼容矩阵与各指南验证状态同步更新。
 - Codex 桌面端经维护者反馈完成模型级使用补验（反馈触发机制首例），兼容矩阵状态更新为真机已验证。
 - README（双语）新增演示走查与「常见问题与故障排查」章节；插件文档「首次使用」补行动转化提示词示例（M3.3）。
+- ROADMAP 记录二期正式收口，并将三期版本定为 `v0.1.4`。
 - 新增 `v0.1.x` 手动发布检查清单 `docs/design/RELEASE-CHECKLIST.md`（双语，登记进文档索引），覆盖门禁、版本联动、CHANGELOG 归档、隐私抽查与发布核对（M3.4 / P3-06）。
 
 ### 修复
@@ -101,7 +106,8 @@
 - 协作规范落地：CONTRIBUTING.md / AGENTS.md，preflight 门禁接入 `format:check`。
 - Schema 错误细节附带首个字段路径，便于宿主修正参数（#26）。
 
-[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.0...v0.1.1

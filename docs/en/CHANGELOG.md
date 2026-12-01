@@ -6,12 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+(Empty)
+
+## [0.1.4] - 2026-12-01
+
 ### Documentation
 
 - Added the client compatibility matrix (seven platforms, tiered status: verified on a real machine / documented support) and MCP configuration examples for DeepSeek Harness, Claude Code and Gemini CLI; registered the phase-3 multi-platform scope and milestones (#66–#69) in the ROADMAP and revised #39 §6.3 acceptance to the tiered wording (M3.1).
 - Real-machine verification scope decision (M3.2): narrowed to Codex CLI and ZCode per the existing acceptance records; the remaining platforms are documented support with real-machine verification driven by user feedback, reflected across the compatibility matrix and verification statuses.
 - The Codex desktop client was verified at model-level use through maintainer feedback (the first case of the feedback trigger), updating its compatibility-matrix status to verified on a real machine.
 - README (both languages) gained a demo walkthrough and an FAQ / troubleshooting section; the plugin guide's first-use section gained an action-conversion prompt example (M3.3).
+- The ROADMAP records the phase-2 formal wrap-up and sets the phase-3 version to `v0.1.4`.
 - Added the manual `v0.1.x` release checklist `docs/design/RELEASE-CHECKLIST.md` (bilingual, registered in the documentation index), covering gates, version sync, CHANGELOG archival, privacy spot checks, and release verification (M3.4 / P3-06).
 
 ### Fixed
@@ -101,7 +106,8 @@ First tagged release.
 - Collaboration conventions introduced: CONTRIBUTING.md / AGENTS.md, and `format:check` wired into the preflight gate.
 - Schema error details now include the first field path so hosts can correct arguments without guessing (#26).
 
-[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LinJJ12/meeting-to-action/compare/v0.1.0...v0.1.1
