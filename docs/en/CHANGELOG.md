@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Documentation
+
+- Added the client compatibility matrix (seven platforms, tiered status: verified on a real machine / pending / documented support) and MCP configuration examples for DeepSeek Harness, Claude Code and Gemini CLI; registered the phase-3 multi-platform scope and milestones (#66–#69) in the ROADMAP and revised #39 §6.3 acceptance to the tiered wording (M3.1).
+
 ### Fixed
 
 - `--no-quotes` and the MCP `quotes` flag are only valid when an issue draft is rendered in issues mode; other combinations (including `--mode evidence` for validation only) now fail explicitly (CLI exit 2, MCP `INPUT_INVALID`) instead of being silently ignored.

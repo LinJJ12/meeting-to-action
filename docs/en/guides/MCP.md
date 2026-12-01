@@ -42,7 +42,46 @@ Cursor project `.cursor/mcp.json` entry:
 }
 ```
 
-Merge entries with existing configuration rather than replace it. Follow the current [Codex MCP documentation](https://developers.openai.com/codex/mcp) and [Cursor MCP documentation](https://cursor.com/docs/mcp) for your installed client. Record client/version and confirm five discovered tools before claiming client compatibility. These manual examples do not themselves change user-wide settings. Plugin registration is a separate installation method described in [PLUGIN-INSTALL.md](PLUGIN-INSTALL.md).
+Claude Code project `.mcp.json` entry (project trust must be confirmed in the client on first use):
+
+```json
+{
+  "mcpServers": {
+    "meeting-to-action": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/path/to/meeting-to-action/dist/mcp/server.js"]
+    }
+  }
+}
+```
+
+Gemini CLI `~/.gemini/settings.json` (user-level) or project `.gemini/settings.json` entry:
+
+```json
+{
+  "mcpServers": {
+    "meeting-to-action": {
+      "command": "node",
+      "args": ["C:/path/to/meeting-to-action/dist/mcp/server.js"]
+    }
+  }
+}
+```
+
+DeepSeek Harness (DSH) YAML plugin entry (requires its [`@deepseek-ai/dsh-mcp-client`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/mcp/mcp-client/README.zh.md) plugin; DSH has no SKILL.md loading mechanism, so the host gets workflow guidance only from tool descriptions and user prompts):
+
+```yaml
+- id: mcp-meeting-to-action
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: meeting-to-action
+    transport: stdio
+    command: node
+    args: ['C:/path/to/meeting-to-action/dist/mcp/server.js']
+```
+
+Merge entries with existing configuration rather than replace it. Follow the current [Codex MCP documentation](https://developers.openai.com/codex/mcp), [Cursor MCP documentation](https://cursor.com/docs/mcp), [Claude Code MCP documentation](https://code.claude.com/docs/en/agent-sdk/mcp) and [Gemini CLI MCP documentation](https://geminicli.com/docs/tools/mcp-server) for your installed client. Record client/version and confirm five discovered tools before claiming client compatibility. These manual examples do not themselves change user-wide settings. Plugin registration is a separate installation method described in [PLUGIN-INSTALL.md](PLUGIN-INSTALL.md).
 
 ## Tools and flow
 
@@ -83,4 +122,4 @@ No default persistence, arbitrary disk reads/writes, GitHub access, model calls 
 
 ## Verification status
 
-Local SDK source/compiled subprocess tests are passing. Actual Codex CLI/App Server Skill and five-tool discovery has also passed; [acceptance details and project setup](CLIENT-SETUP.md) distinguish invocation overrides from trusted project config loading. Cursor UI verification is deferred by the 2026-11-27 phase-1 scope decision (Codex only); model-level behavior remains a separate release check. The server and local plugin bundle are implemented. Public package distribution (npm packages or public plugin marketplaces) is out of scope; full client/model acceptance remains pending.
+Local SDK source/compiled subprocess tests are passing. Actual Codex CLI/App Server Skill and five-tool discovery has also passed; the ZCode desktop client completed a model-level full-flow verification (2026-11-26); [acceptance details and project setup](CLIENT-SETUP.md) distinguish invocation overrides from trusted project config loading. Real-machine verification of Cursor, DeepSeek Harness and the Codex desktop client is scheduled for phase-3 M3.2 (#67) and has not been completed yet; Claude Code / Gemini CLI are documented-support-only by the phase-3 decision, without real-machine verification — see the [client compatibility matrix](CLIENT-SETUP.md) for the tiered status. Model-level behavior remains a separate release check. The server and local plugin bundle are implemented. Public package distribution (npm packages or public plugin marketplaces) is out of scope (re-affirmed 2026-12-01); full client/model acceptance remains pending.

@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 文档
+
+- 新增客户端兼容矩阵（七平台分级：真机已验证 / 待验证 / 文档支持），MCP 文档补齐 DeepSeek Harness、Claude Code、Gemini CLI 配置示例；三期多平台口径与里程碑（#66–#69）登记进 ROADMAP，#39 §6.3 验收按分级口径修订（M3.1）。
+
 ### 修复
 
 - `--no-quotes` 与 MCP `quotes` 只在以 issues 模式渲染 Issue 草稿时有效；其他情况（含只做校验的 `--mode evidence`）明确报错（CLI exit 2、MCP `INPUT_INVALID`），不再静默忽略。
