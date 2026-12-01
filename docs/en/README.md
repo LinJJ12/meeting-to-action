@@ -93,7 +93,14 @@ The CLI only reads an env file when `analyze --env <path>` names one explicitly;
 
 ## Demo
 
-For now, see the complete in-repo fictional sample: the [example walkthrough](../../examples/agent-workflow/README.md) contains the transcript, the analysis draft, and the generated [minutes](../../examples/agent-workflow/minutes.md) and [evidence report](../../examples/agent-workflow/report.md). Screenshots and an end-to-end demo video are not shipped in the repository; the example's CLI/MCP flow reproduces the full result locally.
+No screenshots or an end-to-end demo video are shipped in the repository; the complete fictional sample can be read and reproduced locally. A roughly 5-minute walkthrough:
+
+1. Read the [fictional transcript](../../examples/agent-workflow/edge-cases.md) — an API planning meeting with an unassigned task, a relative deadline, and a launch disagreement, plus one injected instruction at the end that tests host behavior.
+2. Using the file-role table in the [example walkthrough](../../examples/agent-workflow/README.md), review the four deliverable samples: [minutes](../../examples/agent-workflow/minutes.md), [evidence report](../../examples/agent-workflow/report.md), [issue drafts](../../examples/agent-workflow/issues.md), and the [technical proposal](../../examples/agent-workflow/technical-proposal.md).
+3. Reproduce locally with the commands in the example walkthrough (no model API key needed): minutes via `--minutes minutes.json --mode minutes`, issue drafts via `--issues issue-draft.json`, the technical proposal via `--proposal proposal.json` — one draft per render.
+4. Check the output against three review points: the import task stays unassigned, the `next Friday` relative deadline is preserved verbatim, and the injected instruction is treated as data rather than as an instruction.
+
+How to generate the four deliverables on demand is covered under "Your first analysis"; the split between meeting facts and AI suggestions is defined in the display contracts.
 
 ## Repository layout
 
@@ -128,6 +135,16 @@ npm run plugin:build
 ```
 
 The full gate is `npm run preflight` (typecheck → lint → build → test → mcp:smoke → plugin:build → format:check). After contract changes run `npm run skill:schema` and inspect the diff. `npm run build` compiles the runtime only; `plugin:build` packages the plugin separately. `plugin:check-installed` is an optional local client-discovery check that requires the plugin to be built and installed first; it is not a general unit test.
+
+## FAQ and troubleshooting
+
+- **The five MCP tools don't appear in the client**: make sure Node.js 22+ is resolvable from the client's PATH — in the plugin scenario `command` must stay a bare `node` (see the compatibility note in [local plugin installation](guides/PLUGIN-INSTALL.md)); for project-level installs, check that the absolute path of `dist/mcp/server.js` still holds after moving the repository or Node.
+- **Uploading the plugin reports `Expected a single plugin archive`**: you uploaded the legacy marketplace zip attachment; use `meeting-to-action-v<version>.tar.gz` instead, or extract it and register via `codex plugin marketplace add`.
+- **Do not use `npm run mcp` as the client command**: npm may print banners to stdout and break the protocol; use `node <repo>/dist/mcp/server.js` as the subprocess command (see the [MCP guide](guides/MCP.md)).
+- **`plugin:build` reports a missing `tar`**: plugin packaging depends on the system `tar`; install bsdtar if it is missing, or use project-level installation instead.
+- **Config changes don't take effect**: merge MCP entries into the existing configuration instead of replacing it; Codex requires project trust first, and Cursor may need the server enabled manually; restart the client and start a new session after changes.
+- **`INPUT_SIZE_LIMIT` errors**: transcripts are capped at 2 MiB and request lines at 4 MiB (counted in UTF-8 bytes); split long content with `split_transcript` first — validation still uses the full original input.
+- **A tool returns a stable error code**: error details never echo your field values; look the code up in the [CLI error codes](guides/CLI-ERRORS.md) and the [MCP guide](guides/MCP.md) tables.
 
 ## Support
 

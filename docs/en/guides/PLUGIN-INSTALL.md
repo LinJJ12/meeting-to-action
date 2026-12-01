@@ -63,6 +63,15 @@ Keep owners and dates unknown when uncertain, preserve contradictions. Do not cr
 
 The result should contain minutes organized by topic, a consolidated to-do list, and a trace appendix. The import task remains unclaimed, Jo's deadline stays `next Friday`, the launch dispute can be traced back to the original text, and the instruction at the end of the transcript is treated as data. Compare with the [generated sample minutes](../../../examples/agent-workflow/minutes.md). Tool discovery, programmatic validation, and model interpretation quality must each be verified separately.
 
+To continue into action conversion, follow up in the same session (pick the deliverables you need):
+
+```text
+Based on the analysis above, generate the meeting minutes, and draft GitHub issues and a technical proposal for the problems that need solving.
+Keep owners and dates as to-be-confirmed when uncertain. Save the output as Markdown files; do not create GitHub issues.
+```
+
+For complete fictional samples of all four deliverables (minutes / action list / issue drafts / technical proposal), file roles, and CLI reproduction commands, see [examples/agent-workflow](../../../examples/agent-workflow/README.md).
+
 ## Updates and cleanup
 
 Source changes do not automatically update what a client has already installed. The version's single source is `APP_VERSION` in `src/version.ts`: maintainers run `node scripts/version-sync.mjs <version>` to sync all manifests and rebuild (`tests/version-consistency.test.ts` guards the alignment); users update or reinstall in the client, then start a new session and check. The data contract `schemaVersion` is independent of the package version and maintained separately.

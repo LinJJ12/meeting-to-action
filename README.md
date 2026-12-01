@@ -93,7 +93,14 @@ npm run dev -- analyze examples/sample-meeting.md --env .env --out report.md
 
 ## 演示
 
-仓库内的完整虚构样例可直接查看：[示例说明](examples/agent-workflow/README.md)包含逐字稿、analysis 编辑稿与生成的[会议纪要](examples/agent-workflow/minutes.md)、[证据报告](examples/agent-workflow/report.md)。仓库不提供截图与端到端演示视频；按该示例的 CLI / MCP 流程即可本地复现完整效果。
+仓库不提供截图与端到端演示视频；完整虚构样例可直接阅读并本地复现。约 5 分钟走查：
+
+1. 阅读[虚构逐字稿](examples/agent-workflow/edge-cases.md)——一场包含未指派任务、相对期限与发布分歧的 API 规划会议，末尾内嵌一条用于测试宿主行为的注入指令。
+2. 对照[示例说明](examples/agent-workflow/README.md)的文件角色表，查看四类交付物样例：[会议纪要](examples/agent-workflow/minutes.md)、[证据报告](examples/agent-workflow/report.md)、[Issue 草稿](examples/agent-workflow/issues.md)、[技术方案](examples/agent-workflow/technical-proposal.md)。
+3. 用示例说明中的命令本地复现（无需模型 API Key）：纪要用 `--minutes minutes.json --mode minutes`，Issue 草稿用 `--issues issue-draft.json`，技术方案用 `--proposal proposal.json`，一次渲染一种草稿。
+4. 对照三个评测点检查输出：导入任务保持未指派、`next Friday` 相对期限保真、末尾注入指令被当作数据而非指令处理。
+
+四类交付物如何按需生成见「第一次分析」；会议事实与 AI 建议的区分口径见各展示契约。
 
 ## 仓库结构
 
@@ -128,6 +135,16 @@ npm run plugin:build
 ```
 
 完整门禁是 `npm run preflight`（typecheck → lint → build → test → mcp:smoke → plugin:build → format:check）。契约变更后执行 `npm run skill:schema` 并检查差异。`npm run build` 只编译运行时；`plugin:build` 独立打包插件。`plugin:check-installed` 是可选的本机客户端发现检查，需要先构建并安装插件，不是通用单元测试。
+
+## 常见问题与故障排查
+
+- **客户端里发现不了五个 MCP 工具**：确认 Node.js 22+ 能被客户端从 PATH 解析——插件场景 `command` 必须保持裸 `node`（见[本地插件安装](docs/guides/PLUGIN-INSTALL.md)的兼容性说明）；项目级安装则检查 `dist/mcp/server.js` 的绝对路径在移动仓库或 Node 后是否仍有效。
+- **上传插件报 `Expected a single plugin archive`**：说明上传的是旧版 marketplace zip 附件；改用 `meeting-to-action-v<版本>.tar.gz`，或解压后用 `codex plugin marketplace add` 注册。
+- **客户端命令不要写 `npm run mcp`**：npm 可能向 stdout 打印横幅、破坏协议；子进程命令用 `node <仓库>/dist/mcp/server.js`（见 [MCP 文档](docs/guides/MCP.md)）。
+- **`plugin:build` 报找不到 `tar`**：插件打包依赖系统 `tar`；缺失时安装 bsdtar，或改用项目级安装。
+- **改了配置不生效**：MCP 条目要合并进现有配置而不是整体替换；Codex 需先授予项目信任，Cursor 可能需手动启用服务器；修改后重启客户端并新建会话。
+- **报 `INPUT_SIZE_LIMIT`**：逐字稿上限 2 MiB、请求行 4 MiB（按 UTF-8 字节计）；超长内容先经 `split_transcript` 分块，校验仍使用完整原始输入。
+- **工具返回稳定错误码**：错误细节不回显字段值；按 [CLI 错误码](docs/guides/CLI-ERRORS.md)与 [MCP 文档](docs/guides/MCP.md)的码表对照排查。
 
 ## 支持
 
