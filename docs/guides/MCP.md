@@ -42,7 +42,46 @@ Cursor 项目 `.cursor/mcp.json` 条目：
 }
 ```
 
-将条目合并进现有配置，不要整体替换。请以你安装的客户端对应的最新 [Codex MCP 文档](https://developers.openai.com/codex/mcp)与 [Cursor MCP 文档](https://cursor.com/docs/mcp)为准。在宣称客户端兼容之前，先记录客户端/版本并确认五个工具都能被发现。这些手工示例本身不会修改用户级全局设置。插件注册是另一种安装方式，见[本地插件安装](PLUGIN-INSTALL.md)。
+Claude Code 项目 `.mcp.json` 条目（首次使用需在客户端确认项目信任）：
+
+```json
+{
+  "mcpServers": {
+    "meeting-to-action": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/path/to/meeting-to-action/dist/mcp/server.js"]
+    }
+  }
+}
+```
+
+Gemini CLI `~/.gemini/settings.json`（用户级）或项目 `.gemini/settings.json` 条目：
+
+```json
+{
+  "mcpServers": {
+    "meeting-to-action": {
+      "command": "node",
+      "args": ["C:/path/to/meeting-to-action/dist/mcp/server.js"]
+    }
+  }
+}
+```
+
+DeepSeek Harness（DSH）YAML 插件条目（依赖其 [`@deepseek-ai/dsh-mcp-client`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/mcp/mcp-client/README.zh.md) 插件；DSH 无 SKILL.md 加载机制，宿主仅通过工具描述与用户提示词获得工作流指引）：
+
+```yaml
+- id: mcp-meeting-to-action
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: meeting-to-action
+    transport: stdio
+    command: node
+    args: ['C:/path/to/meeting-to-action/dist/mcp/server.js']
+```
+
+将条目合并进现有配置，不要整体替换。请以你安装的客户端对应的最新 [Codex MCP 文档](https://developers.openai.com/codex/mcp)、[Cursor MCP 文档](https://cursor.com/docs/mcp)、[Claude Code MCP 文档](https://code.claude.com/docs/zh-CN/agent-sdk/mcp)与 [Gemini CLI MCP 文档](https://geminicli.com/docs/tools/mcp-server)为准。在宣称客户端兼容之前，先记录客户端/版本并确认五个工具都能被发现。这些手工示例本身不会修改用户级全局设置。插件注册是另一种安装方式，见[本地插件安装](PLUGIN-INSTALL.md)。
 
 ## 工具与流程
 
@@ -83,4 +122,4 @@ JSON Schema 只描述形状；跨字段身份、重复 ID、来源关系与引�
 
 ## 验证状态
 
-本地 SDK 源码/编译产物子进程测试全部通过。真实的 Codex CLI/App Server Skill 与五工具发现也已通过；[验收细节与项目级安装](CLIENT-SETUP.md)区分了调用级覆盖与受信任的项目配置加载。Cursor UI 验证按 2026-11-27 第一期范围决议（仅 Codex）延后；模型层行为是独立的发布检查项。服务端与本地插件包均已实现；公开发布（npm 包与公共插件市场）不在当前范围，完整的客户端/模型验收仍未完成。
+本地 SDK 源码/编译产物子进程测试全部通过。真实的 Codex CLI/App Server Skill 与五工具发现也已通过；ZCode 桌面端完成过模型级全流程验证（2026-11-26）；[验收细节与项目级安装](CLIENT-SETUP.md)区分了调用级覆盖与受信任的项目配置加载。Cursor、DeepSeek Harness 与 Codex 桌面端的真机验证纳入三期 M3.2（#67），截至今日尚未完成；Claude Code / Gemini CLI 按三期决议仅文档支持，不做真机验证；分级口径见[客户端兼容矩阵](CLIENT-SETUP.md)。模型层行为是独立的发布检查项。服务端与本地插件包均已实现；公开发布（npm 包与公共插件市场）不在当前范围（2026-12-01 复核维持），完整的客户端/模型验收仍未完成。
