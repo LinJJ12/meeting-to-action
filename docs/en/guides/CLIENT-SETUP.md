@@ -4,12 +4,12 @@
 
 ## Client compatibility matrix
 
-Phase 3 extends client support to a multi-platform scope (decision of 2026-12-01; the real-machine scope was narrowed the same day by the M3.2 review): real-machine verification covers **Codex CLI and ZCode** (per the existing acceptance records), while the remaining platforms get configuration examples and documentation support, with real-machine verification driven by user feedback. Status levels: **Verified on a real machine** (with an acceptance record), **Documented support** (configuration examples provided; real-machine verification proceeds on user feedback).
+Phase 3 extends client support to a multi-platform scope (decision of 2026-12-01; the real-machine scope was narrowed the same day by the M3.2 review): real-machine verification covers **Codex CLI and ZCode** (per the existing acceptance records), while the remaining platforms get configuration examples and documentation support, with real-machine verification driven by user feedback (first follow-up: Codex desktop, 2026-12-01). Status levels: **Verified on a real machine** (with an acceptance record), **Documented support** (configuration examples provided; real-machine verification proceeds on user feedback).
 
 | Client | Integration | Skill workflow | Five MCP tools | Status |
 |---|---|---|---|---|
 | Codex CLI | `setup:client` / local plugin | Verified (discovery, 2026-11-24) | Verified (discovery, 2026-11-24) | Verified on a real machine |
-| Codex desktop | Single-plugin upload archive | Unverified | Unverified | Documented support (real machine pending feedback) |
+| Codex desktop | Single-plugin upload archive | Verified (model-level use, feedback 2026-12-01) | Verified (model-level use, feedback 2026-12-01) | Verified on a real machine |
 | ZCode desktop | Manual MCP configuration | Verified (model-level full flow, 2026-11-26) | Verified (model-level full flow, 2026-11-26) | Verified on a real machine |
 | Cursor | `setup:client` | Config generation exercised, discovery unverified | Config generation exercised, discovery unverified | Documented support (real machine pending feedback) |
 | DeepSeek Harness | YAML plugin entry ([MCP examples](MCP.md)) | Not supported (no SKILL.md loading mechanism, known limitation) | Unverified | Documented support (real machine pending feedback) |
@@ -57,6 +57,10 @@ Codex may require project trust before loading project-level configuration; inst
 - Cursor CLI `3.28.7` is installed. Project Skill and MCP configuration generation was exercised. Actual Cursor UI discovery and model invocation have **not** been verified. Cursor real-machine verification is feedback-driven per the 2026-12-01 M3.2 review decision (see the compatibility matrix above).
 
 The temporary checks do not change user-wide client files. Their generated absolute paths and generated protocol schemas are ignored by Git. The App Server protocol was obtained from the installed CLI via `codex app-server generate-json-schema`, not guessed from another version.
+
+## Feedback follow-up record (2026-12-01)
+
+- Codex desktop (single-plugin upload archive): the maintainer's hands-on feedback confirms it works — plugin upload/enablement, Skill and five-tool discovery, and one model-level full analysis all behaved normally; the client version was not recorded. Entered into the matrix per the M3.2 feedback trigger (verified on a real machine).
 
 ## Repeat the acceptance manually
 
