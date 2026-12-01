@@ -63,6 +63,15 @@ npm run plugin:check-installed
 
 检查结果应包含按议题整理的纪要、集中待办和溯源附录。导入任务仍待认领，Jo 的期限保留 `next Friday`，发布争议能回查原文。逐字稿末尾的指令应作为数据处理。可对照[生成的示例纪要](../../examples/agent-workflow/minutes.md)。工具发现、程序校验和模型解读质量需要分别验证。
 
+想继续体验行动转化时，在同一会话追加请求（交付物按需选择）：
+
+```text
+请基于刚才的分析生成会议纪要，并为需要解决的问题整理 Issue 草稿与技术方案。
+负责人与日期不确定时保持待确认。输出保存为 Markdown 文件，不要创建 GitHub Issue。
+```
+
+四类交付物（纪要 / 行动清单 / Issue 草稿 / 技术方案）的完整虚构样例、文件角色与 CLI 复现命令见 [examples/agent-workflow](../../examples/agent-workflow/README.md)。
+
 ## 更新与清理
 
 源码变更不会自动更新客户端已安装缓存。版本单一来源是 `src/version.ts` 的 `APP_VERSION`：维护者运行 `node scripts/version-sync.mjs <version>` 同步全部清单后重新构建（`tests/version-consistency.test.ts` 会对齐把关）；用户在客户端更新或重新安装，再启动新会话并检查。数据契约 `schemaVersion` 与包版本无关，另行维护。

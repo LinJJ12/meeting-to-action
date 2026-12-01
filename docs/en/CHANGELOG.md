@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - Added the client compatibility matrix (seven platforms, tiered status: verified on a real machine / documented support) and MCP configuration examples for DeepSeek Harness, Claude Code and Gemini CLI; registered the phase-3 multi-platform scope and milestones (#66–#69) in the ROADMAP and revised #39 §6.3 acceptance to the tiered wording (M3.1).
 - Real-machine verification scope decision (M3.2): narrowed to Codex CLI and ZCode per the existing acceptance records; the remaining platforms are documented support with real-machine verification driven by user feedback, reflected across the compatibility matrix and verification statuses.
+- README (both languages) gained a demo walkthrough and an FAQ / troubleshooting section; the plugin guide's first-use section gained an action-conversion prompt example (M3.3).
 
 ### Fixed
 
