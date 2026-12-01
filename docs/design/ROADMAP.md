@@ -77,17 +77,17 @@
 
 ## 第三期：安装发布（v0.1.4，进行中）
 
-版本号已定为 `v0.1.4`。范围按 issue #39 §6 与[三期执行方案决议版](https://github.com/LinJJ12/meeting-to-action/issues/39#issuecomment-7298235401)（2026-12-01 拍板，八项取舍含多平台兼容扩展、分级验证与「维持不发 npm」复核）：
+版本号已定为 `v0.1.4`。范围按 issue #39 §6 与[三期执行方案决议版](https://github.com/LinJJ12/meeting-to-action/issues/39#issuecomment-7298235401)（2026-12-01 拍板，八项取舍含多平台兼容扩展、分级验证与「维持不发 npm」复核；同日 M3.2 复核将真机范围收窄为 Codex 系与 ZCode，其余平台文档支持、真机验证由用户反馈驱动）：
 
 - P3-01 Skill 安装完善
 - P3-02 MCP 安装完善
-- P3-03 客户端兼容验证（多平台：Codex 系 / ZCode / Cursor / DeepSeek Harness 真机；Claude Code / Gemini CLI 文档支持）
+- P3-03 客户端兼容验证（多平台：真机 Codex 系 / ZCode 沿用既有记录；Codex 桌面端 / Cursor / DeepSeek Harness / Claude Code / Gemini CLI 文档支持）
 - P3-04 使用文档
 - P3-05 项目展示
 - P3-06 发布检查
 - P3-07 正式 Release
 
-里程碑拆分：M3.1（#66，安装与兼容文档）→ M3.2（#67，五平台真机分级验证）→ M3.3（#68，演示走查与 FAQ）→ M3.4（#69，发布 checklist 与 v0.1.4 收口）；M3.3 可与 M3.2 并行。#39 §6.3 验收口径已按多平台分级决议修订。
+里程碑拆分：M3.1（#66，安装与兼容文档，已合并 PR #70）→ M3.2（#67，真机验证范围决议：Codex 系与 ZCode 既有记录，其余平台文档支持）→ M3.3（#68，演示走查与 FAQ）→ M3.4（#69，发布 checklist 与 v0.1.4 收口）；M3.3 可与 M3.2 并行。#39 §6.3 验收口径已按多平台分级决议修订。
 
 ## 历史基线（旧版 Phase 0–4，仅作记录）
 

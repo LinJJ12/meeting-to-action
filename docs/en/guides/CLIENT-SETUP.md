@@ -4,23 +4,23 @@
 
 ## Client compatibility matrix
 
-Phase 3 extends client support to a multi-platform scope (decision of 2026-12-01, recorded in the phase-3 execution plan comment on issue #39): five platforms verified on real machines plus two platforms supported by documentation only. Status levels: **Verified on a real machine** (with an acceptance record), **Pending verification** (planned for phase-3 M3.2, #67), **Documented support** (configuration examples provided; real-machine verification intentionally out of scope by decision).
+Phase 3 extends client support to a multi-platform scope (decision of 2026-12-01; the real-machine scope was narrowed the same day by the M3.2 review): real-machine verification covers **the Codex family and ZCode** (per the existing acceptance records), while the remaining platforms get configuration examples and documentation support, with real-machine verification driven by user feedback. Status levels: **Verified on a real machine** (with an acceptance record), **Documented support** (configuration examples provided; real-machine verification proceeds on user feedback).
 
 | Client | Integration | Skill workflow | Five MCP tools | Status |
 |---|---|---|---|---|
 | Codex CLI | `setup:client` / local plugin | Verified (discovery, 2026-11-24) | Verified (discovery, 2026-11-24) | Verified on a real machine |
-| Codex desktop | Single-plugin upload archive | Pending | Pending | Pending verification (M3.2) |
+| Codex desktop | Single-plugin upload archive | Unverified | Unverified | Documented support (real machine pending feedback) |
 | ZCode desktop | Manual MCP configuration | Verified (model-level full flow, 2026-11-26) | Verified (model-level full flow, 2026-11-26) | Verified on a real machine |
-| Cursor | `setup:client` | Config generation exercised, discovery unverified | Config generation exercised, discovery unverified | Pending verification (M3.2) |
-| DeepSeek Harness | YAML plugin entry ([MCP examples](MCP.md)) | Not supported (no SKILL.md loading mechanism, known limitation) | Pending | Pending verification (M3.2) |
-| Claude Code | Manual config example ([MCP examples](MCP.md)) | Unverified | Unverified | Documented support |
-| Gemini CLI | Manual config example ([MCP examples](MCP.md)) | Unverified | Unverified | Documented support |
+| Cursor | `setup:client` | Config generation exercised, discovery unverified | Config generation exercised, discovery unverified | Documented support (real machine pending feedback) |
+| DeepSeek Harness | YAML plugin entry ([MCP examples](MCP.md)) | Not supported (no SKILL.md loading mechanism, known limitation) | Unverified | Documented support (real machine pending feedback) |
+| Claude Code | Manual config example ([MCP examples](MCP.md)) | Unverified | Unverified | Documented support (real machine pending feedback) |
+| Gemini CLI | Manual config example ([MCP examples](MCP.md)) | Unverified | Unverified | Documented support (real machine pending feedback) |
 
 Known limitations and notes:
 
 - DeepSeek Harness (DSH) connects stdio MCP via the `@deepseek-ai/dsh-mcp-client` plugin but has no SKILL.md loading mechanism: the host gets workflow guidance only from tool descriptions and user prompts.
 - Skill loading in Claude Code / Gemini CLI depends on client capability and is not verified in this repository.
-- Matrix statuses will be updated with M3.2 real-machine results; per-platform records appear below and in [MCP verification status](MCP.md).
+- Follow-up real-machine verification is triggered by user feedback (the original M3.2 five-platform plan was narrowed by the 2026-12-01 review); per-platform records appear below and in [MCP verification status](MCP.md).
 
 ## Install into an existing project
 
