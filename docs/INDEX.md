@@ -17,7 +17,7 @@ docs/
 
 ## 文档语言规范
 
-- 中文是项目主语言：`docs/` 只放中文主版文档（文件名无后缀）；全部英文内容集中在 `docs/en/`，文件名与对应中文主版相同——**`docs/en/` 下的同名文件即该主版的英文变体**，顶部有语言切换链接。双语对现覆盖：README、CONTRIBUTING、INDEX（本文件）、PLUGIN-INSTALL、CLIENT-SETUP、MCP、CLI-ERRORS、CHANGELOG、SECURITY（根目录报告政策）、CODE_OF_CONDUCT。
+- 中文是项目主语言：`docs/` 只放中文主版文档（文件名无后缀）；全部英文内容集中在 `docs/en/`，文件名与对应中文主版相同——**`docs/en/` 下的同名文件即该主版的英文变体**，顶部有语言切换链接。双语对现覆盖：README、CONTRIBUTING、INDEX（本文件）、PLUGIN-INSTALL、CLIENT-SETUP、MCP、CLI-ERRORS、CHANGELOG、RELEASE-CHECKLIST、SECURITY（根目录报告政策）、CODE_OF_CONDUCT。
 - 英文库中还包含 6 份「主版即英文」的英文文档（无中文对应）：`en/guides/ANALYSIS-ENGINE.md`、`en/contracts/ARCHITECTURE.md`、`en/contracts/DATA-SCHEMA.md`、`en/contracts/SECURITY.md`、`en/design/PRD.md`、`en/design/AGENT-TOOLKIT.md`。
 - 根目录只保留中文主版的原因：GitHub 社区标准按 `.github/` → 根目录 → `docs/` 顺序取第一个命中的文件，其中行为准则类文件匹配宽松——根目录若同时存在 `CODE_OF_CONDUCT.md` 与 `CODE_OF_CONDUCT.en.md`，GitHub 会把英文变体识别为唯一行为准则（实测 API 返回）。GitHub 社区健康文件只扫描这三个目录的直接层级、不递归子目录，因此英文内容集中在 `docs/en/` 子目录不影响社区标准识别。
 - 英文变体在页首注明中文主版为权威版本；两份内容不一致时，以中文主版为准。「主版即英文」的英文文档无对应中文版，以自身为准。
@@ -51,6 +51,7 @@ docs/
 | 文档 | 语言 | 状态与用途 |
 |---|---|---|
 | [ROADMAP.md](design/ROADMAP.md) | 中文 | Roadmap 3.0 对齐、第一期收尾状态、范围决议与公开数据集政策 |
+| [RELEASE-CHECKLIST.md](design/RELEASE-CHECKLIST.md) / [English](en/design/RELEASE-CHECKLIST.md) | 双语 | `v0.1.x` 手动发布的逐项检查清单：门禁、版本联动、CHANGELOG 归档、隐私抽查、打包与发布核对 |
 | [MEETING-REPORT-DESIGN.md](design/MEETING-REPORT-DESIGN.md) | 中文 | 简洁纪要的设计依据、实现分工和读者验收目标 |
 | [MEETING-MINUTES-RESEARCH.md](design/MEETING-MINUTES-RESEARCH.md) | 中文 | 上述设计的一手调研依据 |
 | [PRD.md](en/design/PRD.md) | English（en/） | 产品目标与验收要求，含未实现的集成目标 |

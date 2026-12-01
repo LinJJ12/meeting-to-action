@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format is b
 - Real-machine verification scope decision (M3.2): narrowed to Codex CLI and ZCode per the existing acceptance records; the remaining platforms are documented support with real-machine verification driven by user feedback, reflected across the compatibility matrix and verification statuses.
 - The Codex desktop client was verified at model-level use through maintainer feedback (the first case of the feedback trigger), updating its compatibility-matrix status to verified on a real machine.
 - README (both languages) gained a demo walkthrough and an FAQ / troubleshooting section; the plugin guide's first-use section gained an action-conversion prompt example (M3.3).
+- Added the manual `v0.1.x` release checklist `docs/design/RELEASE-CHECKLIST.md` (bilingual, registered in the documentation index), covering gates, version sync, CHANGELOG archival, privacy spot checks, and release verification (M3.4 / P3-06).
 
 ### Fixed
 
